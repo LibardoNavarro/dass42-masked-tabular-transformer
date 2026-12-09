@@ -1,0 +1,498 @@
+{
+  "seed": 42,
+  "cleaning_rules": {
+    "vcl_fake_must_be_zero": true,
+    "age_min": 13,
+    "age_max": 90,
+    "testelapse_min_sec": 42.0,
+    "familysize_min": 1,
+    "familysize_max": 20,
+    "deduplicate_exact": true
+  },
+  "audit": {
+    "n_raw": 39775,
+    "dropped_vcl_fake": 5192,
+    "dropped_invalid_qa": 0,
+    "dropped_invalid_qi": 0,
+    "dropped_invalid_age": 8,
+    "dropped_speeder_time": 38,
+    "dropped_exact_duplicate": 0,
+    "cell_missing_replacements": {
+      "TIPI1": 451,
+      "TIPI2": 535,
+      "TIPI3": 536,
+      "TIPI4": 427,
+      "TIPI5": 481,
+      "TIPI6": 452,
+      "TIPI7": 559,
+      "TIPI8": 612,
+      "TIPI9": 395,
+      "TIPI10": 514,
+      "familysize": 954,
+      "gender": 61,
+      "education": 427,
+      "urban": 341,
+      "engnat": 47,
+      "married": 182
+    },
+    "n_clean": 34537,
+    "retention_pct": 86.83
+  },
+  "columns": {
+    "qa": [
+      "Q1A",
+      "Q2A",
+      "Q3A",
+      "Q4A",
+      "Q5A",
+      "Q6A",
+      "Q7A",
+      "Q8A",
+      "Q9A",
+      "Q10A",
+      "Q11A",
+      "Q12A",
+      "Q13A",
+      "Q14A",
+      "Q15A",
+      "Q16A",
+      "Q17A",
+      "Q18A",
+      "Q19A",
+      "Q20A",
+      "Q21A",
+      "Q22A",
+      "Q23A",
+      "Q24A",
+      "Q25A",
+      "Q26A",
+      "Q27A",
+      "Q28A",
+      "Q29A",
+      "Q30A",
+      "Q31A",
+      "Q32A",
+      "Q33A",
+      "Q34A",
+      "Q35A",
+      "Q36A",
+      "Q37A",
+      "Q38A",
+      "Q39A",
+      "Q40A",
+      "Q41A",
+      "Q42A"
+    ],
+    "tipi": [
+      "TIPI1",
+      "TIPI2",
+      "TIPI3",
+      "TIPI4",
+      "TIPI5",
+      "TIPI6",
+      "TIPI7",
+      "TIPI8",
+      "TIPI9",
+      "TIPI10"
+    ],
+    "demo_num": [
+      "age",
+      "familysize"
+    ],
+    "demo_cat": [
+      "gender",
+      "education",
+      "urban",
+      "engnat",
+      "married"
+    ],
+    "meta": [
+      "country",
+      "screensize",
+      "uniquenetworklocation",
+      "testelapse"
+    ],
+    "qi": [
+      "Q1I",
+      "Q2I",
+      "Q3I",
+      "Q4I",
+      "Q5I",
+      "Q6I",
+      "Q7I",
+      "Q8I",
+      "Q9I",
+      "Q10I",
+      "Q11I",
+      "Q12I",
+      "Q13I",
+      "Q14I",
+      "Q15I",
+      "Q16I",
+      "Q17I",
+      "Q18I",
+      "Q19I",
+      "Q20I",
+      "Q21I",
+      "Q22I",
+      "Q23I",
+      "Q24I",
+      "Q25I",
+      "Q26I",
+      "Q27I",
+      "Q28I",
+      "Q29I",
+      "Q30I",
+      "Q31I",
+      "Q32I",
+      "Q33I",
+      "Q34I",
+      "Q35I",
+      "Q36I",
+      "Q37I",
+      "Q38I",
+      "Q39I",
+      "Q40I",
+      "Q41I",
+      "Q42I"
+    ],
+    "targets_scores": [
+      "y_score_depression",
+      "y_score_anxiety",
+      "y_score_stress"
+    ],
+    "targets_severity": [
+      "y_sev_depression",
+      "y_sev_anxiety",
+      "y_sev_stress"
+    ],
+    "targets_high_risk": [
+      "y_high_risk_depression",
+      "y_high_risk_anxiety",
+      "y_high_risk_stress"
+    ]
+  },
+  "subscale_indices_0based": {
+    "depression": [
+      2,
+      4,
+      9,
+      12,
+      15,
+      16,
+      20,
+      23,
+      25,
+      30,
+      33,
+      36,
+      37,
+      41
+    ],
+    "anxiety": [
+      1,
+      3,
+      6,
+      8,
+      14,
+      18,
+      19,
+      22,
+      24,
+      27,
+      29,
+      35,
+      39,
+      40
+    ],
+    "stress": [
+      0,
+      5,
+      7,
+      10,
+      11,
+      13,
+      17,
+      21,
+      26,
+      28,
+      31,
+      32,
+      34,
+      38
+    ]
+  },
+  "severity_labels": [
+    "Normal",
+    "Mild",
+    "Moderate",
+    "Severe",
+    "Extremely Severe"
+  ],
+  "severity_cutoffs": {
+    "depression": [
+      9,
+      13,
+      20,
+      27
+    ],
+    "anxiety": [
+      7,
+      9,
+      14,
+      19
+    ],
+    "stress": [
+      14,
+      18,
+      25,
+      33
+    ]
+  },
+  "high_risk_thresholds": {
+    "depression": 21,
+    "anxiety": 15,
+    "stress": 26
+  },
+  "mask_convention": "True (1) = item OCULTO/ENMASCARADO; False (0) = item OBSERVADO/VISIBLE",
+  "split_stats": {
+    "train": {
+      "n_rows": 24176,
+      "pct_total": 70.0,
+      "mean_scores": {
+        "depression": 20.902,
+        "anxiety": 15.868,
+        "stress": 20.994
+      },
+      "std_scores": {
+        "depression": 12.234,
+        "anxiety": 10.075,
+        "stress": 10.419
+      },
+      "high_risk_rate": {
+        "depression": 0.4993,
+        "anxiety": 0.5028,
+        "stress": 0.3541
+      }
+    },
+    "val": {
+      "n_rows": 5183,
+      "pct_total": 15.01,
+      "mean_scores": {
+        "depression": 20.912,
+        "anxiety": 15.832,
+        "stress": 21.079
+      },
+      "std_scores": {
+        "depression": 12.226,
+        "anxiety": 10.046,
+        "stress": 10.432
+      },
+      "high_risk_rate": {
+        "depression": 0.4993,
+        "anxiety": 0.5028,
+        "stress": 0.3542
+      }
+    },
+    "test": {
+      "n_rows": 5178,
+      "pct_total": 14.99,
+      "mean_scores": {
+        "depression": 20.897,
+        "anxiety": 15.923,
+        "stress": 21.046
+      },
+      "std_scores": {
+        "depression": 12.184,
+        "anxiety": 10.127,
+        "stress": 10.458
+      },
+      "high_risk_rate": {
+        "depression": 0.499,
+        "anxiety": 0.5027,
+        "stress": 0.3538
+      }
+    }
+  },
+  "mask_summary": {
+    "mcar_20": {
+      "val_masked_pct": 19.05,
+      "test_masked_pct": 19.05,
+      "items_masked_per_row_test": 8.0
+    },
+    "mcar_40": {
+      "val_masked_pct": 40.48,
+      "test_masked_pct": 40.48,
+      "items_masked_per_row_test": 17.0
+    },
+    "mcar_60": {
+      "val_masked_pct": 59.52,
+      "test_masked_pct": 59.52,
+      "items_masked_per_row_test": 25.0
+    },
+    "mcar_75": {
+      "val_masked_pct": 76.19,
+      "test_masked_pct": 76.19,
+      "items_masked_per_row_test": 32.0
+    },
+    "dropout_k30": {
+      "val_masked_pct": 28.57,
+      "test_masked_pct": 28.57,
+      "items_masked_per_row_test": 12.0
+    },
+    "dropout_k20": {
+      "val_masked_pct": 52.38,
+      "test_masked_pct": 52.38,
+      "items_masked_per_row_test": 22.0
+    },
+    "dropout_k14": {
+      "val_masked_pct": 66.67,
+      "test_masked_pct": 66.67,
+      "items_masked_per_row_test": 28.0
+    },
+    "dropout_k10": {
+      "val_masked_pct": 76.19,
+      "test_masked_pct": 76.19,
+      "items_masked_per_row_test": 32.0
+    },
+    "block_dep_100": {
+      "val_masked_pct": 33.33,
+      "test_masked_pct": 33.33,
+      "items_masked_per_row_test": 14.0
+    },
+    "block_anx_100": {
+      "val_masked_pct": 33.33,
+      "test_masked_pct": 33.33,
+      "items_masked_per_row_test": 14.0
+    },
+    "block_str_100": {
+      "val_masked_pct": 33.33,
+      "test_masked_pct": 33.33,
+      "items_masked_per_row_test": 14.0
+    },
+    "block_mixed_70": {
+      "val_masked_pct": 42.86,
+      "test_masked_pct": 42.86,
+      "items_masked_per_row_test": 18.0
+    }
+  },
+  "train_only_reference_stats": {
+    "qa_mode_per_item": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      3,
+      1,
+      3,
+      1,
+      0,
+      1,
+      3,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      0,
+      1,
+      0,
+      1,
+      3,
+      0,
+      1
+    ],
+    "qa_mean_per_item": [
+      1.6192,
+      1.1689,
+      1.2118,
+      0.9274,
+      1.5001,
+      1.5334,
+      0.9037,
+      1.4576,
+      1.6669,
+      1.4357,
+      1.8063,
+      1.4082,
+      1.777,
+      1.5687,
+      0.8042,
+      1.5115,
+      1.66,
+      1.4742,
+      0.9333,
+      1.3175,
+      1.3406,
+      1.3161,
+      0.542,
+      1.4212,
+      1.1581,
+      1.6449,
+      1.6059,
+      1.1952,
+      1.654,
+      1.388,
+      1.3567,
+      1.4339,
+      1.394,
+      1.6316,
+      1.2907,
+      1.2702,
+      1.3667,
+      1.3823,
+      1.4312,
+      1.6516,
+      0.941,
+      1.6619
+    ],
+    "tipi_median_per_item": [
+      4.0,
+      5.0,
+      5.0,
+      6.0,
+      5.0,
+      5.0,
+      6.0,
+      5.0,
+      4.0,
+      4.0
+    ],
+    "demo_num_mean": {
+      "age": 23.3118,
+      "familysize": 3.6572
+    },
+    "demo_num_std": {
+      "age": 8.3996,
+      "familysize": 1.8452
+    }
+  },
+  "artifacts": {
+    "splits_npz": "data/processed/dass42_splits.npz",
+    "eval_masks_npz": "data/processed/eval_masks.npz",
+    "csv_files": [
+      "data/processed/train.csv",
+      "data/processed/val.csv",
+      "data/processed/test.csv"
+    ]
+  }
+}

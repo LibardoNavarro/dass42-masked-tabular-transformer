@@ -1,0 +1,11 @@
+# Dependencias base (Integrante 1: pipeline de datos, máscaras y figuras)
+numpy>=1.26
+matplotlib>=3.8
+
+# Dependencias para Integrante 2 (baselines clásicos)
+pandas>=2.1
+scikit-learn>=1.4
+lightgbm>=4.3
+
+# Dependencias para Integrantes 3 y 4 (MLP y Tabular Transformer)
+torch>=2.2

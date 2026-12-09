@@ -1,0 +1,30 @@
+# Material de clases de la asignatura (NO forma parte del repositorio del proyecto)
+/Lectures/
+/WorkShops/
+/FollowUps/
+
+# Datos crudos pesados de Kaggle (los splits limpios congelados viven en data/processed/)
+/data/dass42/
+*.zip
+
+# Pesos y checkpoints grandes de modelos entrenados (compartir por Google Drive si exceden tamaño)
+/models/*.pt
+/models/*.pth
+/models/*.ckpt
+*.pt
+*.pth
+*.ckpt
+
+# Cachés de Python, Jupyter e IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
