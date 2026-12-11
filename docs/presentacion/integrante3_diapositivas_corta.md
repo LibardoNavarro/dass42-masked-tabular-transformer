@@ -1,6 +1,6 @@
 ---
 marp: true
-paginate: true
+paginate: false
 size: 16:9
 style: |
   section { font-size: 25px; padding: 44px 60px; place-content: start; }
@@ -14,16 +14,31 @@ style: |
   li { margin-bottom: 0.15em; }
 ---
 
-<!-- Versión corta de las diapositivas de la parte 3 (unos 4 minutos y medio, 5 diapositivas).
-     La versión completa está en integrante3_diapositivas.md. El texto que se dice está en integrante3_guion_corto.md.
+<!-- Versión corta de las diapositivas de la parte 3 (unos 5 minutos, 6 diapositivas).
+     La versión completa está en integrante3_diapositivas.md. El texto que se dice está en integrante3_guion_corto.md, en el mismo orden.
      Todas las cifras provienen de notebooks/03_integrante3_transformer_preentrenamiento.ipynb y se midieron en val.
-     Las diapositivas de respaldo (2b a 5b) van al final y solo se muestran si hay preguntas. -->
+     Sin números en los títulos ni en las páginas: las partes se unen después en una sola presentación.
+     Las diapositivas de respaldo van al final y solo se muestran si hay preguntas. -->
+
+<!-- _class: portada -->
+
+# Tabular Transformer y preentrenamiento autosupervisado
+
+**Proyecto DASS-42 — Parte 3: el modelo principal**
+
+**Pregunta:** ¿un modelo que solo aprende a completar un cuestionario incompleto estima los puntajes mejor que el prorrateo clínico?
+
+- **Entrada:** una parte de las 42 respuestas del DASS-42
+- **Salida:** las respuestas que faltan → puntaje de Depresión, Ansiedad y Estrés
+- **Referencia:** el prorrateo clínico
+
+**Recorrido:** modelo → entrenamiento → resultado frente al prorrateo → límites
+
+---
 
 <!-- _class: texto -->
 
-## 1. El modelo aprende a completar el cuestionario; así se estima el puntaje
-
-**Proyecto DASS-42 — Parte 3: Tabular Transformer** · Jonatan Estiven Sanchez Vargas
+## Cada pregunta es una ficha; el modelo reconstruye las respuestas ocultas
 
 ```text
 Entrada:  P1 = 2   P2 = [MASK]   ...   P42 = 0   TIPI1 = 5   ...   edad = 23
@@ -33,11 +48,10 @@ Salida:   P2 -> probabilidad de responder 0, 1, 2 o 3
 - **Fichas:** 59 (42 ítems DASS, 10 TIPI, 7 demográficas); identidad + valor, sin codificación posicional
 - **Modelo:** codificador con autoatención, 3 capas y 4 cabezas
 - **Preentrenamiento:** se ocultan respuestas al azar y el modelo las reconstruye (la idea de BERT)
-- **Referencia:** el prorrateo clínico
 
 ---
 
-## 2. Entrenamiento corto y estable, sin señal de sobreajuste
+## Entrenamiento corto y estable, sin señal de sobreajuste
 
 ![w:1040](../../figures/07_curvas_semilla_42.png)
 
@@ -47,7 +61,7 @@ Salida:   P2 -> probabilidad de responder 0, 1, 2 o 3
 
 ---
 
-## 3. El modelo mejora al prorrateo en los 12 escenarios
+## El modelo mejora al prorrateo en los 12 escenarios
 
 ![w:880](../../figures/16_mae_por_familia.png)
 
@@ -57,7 +71,7 @@ Salida:   P2 -> probabilidad de responder 0, 1, 2 o 3
 
 ---
 
-## 4. Menor error en las 30 combinaciones de escenario y subescala
+## Menor error en las 30 combinaciones de escenario y subescala
 
 ![w:880](../../figures/15_mae_mapa_escenario_subescala.png)
 
@@ -67,7 +81,7 @@ La reducción va del 9 % al 58 % y crece con la información faltante (panel ver
 
 ![bg right:60% fit](../../figures/25_sesgo_por_severidad.png)
 
-## 5. Límite principal: subestima los puntajes más altos
+## Límite principal: subestima los puntajes más altos
 
 - Nivel extremadamente severo: **−1,0 punto**; **−4,2** si falta la subescala completa
 - Además: solo validación, máscaras simuladas, sin intervalos por persona
@@ -83,7 +97,7 @@ Solo se muestran si hay preguntas.
 
 ---
 
-## 2b. Respaldo: validación de las cinco semillas
+## Respaldo: validación de las cinco semillas
 
 ![w:1040](../../figures/07_curvas_preentrenamiento.png)
 
@@ -92,7 +106,7 @@ Solo se muestran si hay preguntas.
 
 ---
 
-## 2c. Respaldo: brecha entre entrenamiento y validación
+## Respaldo: brecha entre entrenamiento y validación
 
 ![w:900](../../figures/12_brecha_generalizacion.png)
 
@@ -102,7 +116,7 @@ Solo se muestran si hay preguntas.
 
 ---
 
-## 2d. Respaldo: curva de aprendizaje por cantidad de datos
+## Respaldo: curva de aprendizaje por cantidad de datos
 
 ![w:1040](../../figures/13_curva_aprendizaje_datos.png)
 
@@ -110,7 +124,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ---
 
-## 3b. Respaldo: la ventaja viene de los 42 ítems
+## Respaldo: la ventaja viene de los 42 ítems
 
 ![w:940](../../figures/19_aporte_auxiliares.png)
 
@@ -119,7 +133,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ---
 
-## 3c. Respaldo: variantes frente a la base
+## Respaldo: variantes frente a la base
 
 ![w:1100](../../figures/20_variantes_diferencias.png)
 
@@ -130,7 +144,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ![bg right:50% fit](../../figures/10_mapa_atencion_capa1.png)
 
-## 5b. Respaldo: la atención sigue la estructura del cuestionario
+## Respaldo: la atención sigue la estructura del cuestionario
 
 - Pesos de atención entre las 42 preguntas, primera capa
 - Cada pregunta atiende **3,3 a 4,2 veces más** a las de su propia subescala

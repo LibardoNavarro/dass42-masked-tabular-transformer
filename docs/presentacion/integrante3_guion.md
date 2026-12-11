@@ -1,6 +1,6 @@
 # Guion de exposición — Parte 3: Tabular Transformer y preentrenamiento
 
-Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas.md`, con la misma numeración. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
+Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas.md`, en el mismo orden. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
 
 ## Cómo usar este guion
 
@@ -8,21 +8,32 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 - **Señalar** indica qué mostrar en la figura mientras se habla.
 - Las cifras del texto están redondeadas para decirlas en voz alta; las exactas están en la diapositiva.
 - Duración: entre 8 y 9 minutos a ritmo normal (unas 1 250 palabras). El tiempo de cada diapositiva es orientativo. Con las versiones de una frase de la sección «Si el tiempo es menor» baja a unos 6 minutos.
-- Las diapositivas de respaldo (4b, 5b, 6b y 7b) están al final del archivo, en las páginas 11 a 14. No se presentan; se abren solo si hay una pregunta.
+- Las diapositivas no llevan número en el título ni en la página, porque las partes del equipo se unen después en una sola presentación. La numeración de este guion es el orden dentro de la parte; cada sección indica el **título en pantalla** de su diapositiva.
+- Las diapositivas de respaldo están al final, después de la separadora «Diapositivas de respaldo». No se presentan; se abren solo si hay una pregunta. Se identifican por su título («Respaldo: …»).
 
-## Diapositiva 1. Qué problema resuelve esta parte (45 s)
+## Diapositiva 1. Presentación de la parte (50 s)
 
-**Idea que debe quedar:** el modelo aprende a completar un cuestionario incompleto, y con eso se estima el puntaje.
+**Título en pantalla:** «Tabular Transformer y preentrenamiento autosupervisado»
+
+**Idea que debe quedar:** qué pregunta responde esta parte y qué se va a mostrar; el modelo aprende a completar un cuestionario incompleto, y con eso se estima el puntaje.
 
 **Texto para decir:**
 
 > Mi parte es la tercera: el modelo principal del proyecto, un Tabular Transformer, y su preentrenamiento.
 >
-> El problema es este. Una persona respondió solo una parte de las 42 preguntas del DASS-42 y queremos estimar sus puntajes de Depresión, Ansiedad y Estrés. El modelo no predice el puntaje directamente. Lo que hace es completar el cuestionario: estima la respuesta de cada pregunta que falta, y el puntaje se calcula con las respuestas que sí están más las estimadas.
+> La pregunta es si un modelo que solo aprende a completar un cuestionario incompleto estima los puntajes mejor que el prorrateo clínico.
 >
-> La referencia contra la que se compara es el prorrateo clínico, que rellena lo que falta con el promedio de las preguntas respondidas de la misma subescala.
+> El problema es este. Una persona respondió solo una parte de las 42 preguntas del DASS-42 y queremos estimar sus puntajes de Depresión, Ansiedad y Estrés. El modelo no predice el puntaje directamente: estima la respuesta de cada pregunta que falta, y el puntaje se calcula con las respuestas que sí están más las estimadas.
+>
+> La referencia es el prorrateo clínico, que rellena lo que falta con el promedio de las preguntas respondidas de la misma subescala.
+>
+> Voy a mostrar cuatro cosas: cómo es el modelo, cómo se entrenó, qué resultado obtiene frente al prorrateo y cuáles son sus límites.
+
+**Señalar:** la pregunta y, al final, la línea del recorrido.
 
 ## Diapositiva 2. Cada pregunta es una ficha (55 s)
+
+**Título en pantalla:** «Cada pregunta es una ficha»
 
 **Idea que debe quedar:** el cuestionario se trata como una secuencia de fichas, igual que los parches de una imagen en el ViT.
 
@@ -40,6 +51,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 ## Diapositiva 3. Autoatención y preentrenamiento por enmascaramiento (55 s)
 
+**Título en pantalla:** «Autoatención y preentrenamiento por enmascaramiento»
+
 **Idea que debe quedar:** la atención permite que una pregunta oculta consulte a las que sí se respondieron; el modelo se entrena ocultando respuestas y reconstruyéndolas.
 
 **Texto para decir:**
@@ -51,6 +64,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 > Lo que el curso no cubrió es cómo se entrena. Es un preentrenamiento por enmascaramiento, la misma idea con la que se entrena BERT en texto. En cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas. No hacen falta etiquetas externas: las propias respuestas son el objetivo. La pérdida es la entropía cruzada, calculada solo en las celdas ocultas.
 
 ## Diapositiva 4. Cómo se entrenó (60 s)
+
+**Título en pantalla:** «Entrenamiento corto y estable»
 
 **Idea que debe quedar:** decisiones estándar del curso, fijadas antes de entrenar; entrenamiento corto y estable entre semillas.
 
@@ -65,6 +80,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 **Señalar:** el círculo de la mejor época (época 63 en la semilla 42) y la franja gris.
 
 ## Diapositiva 5. Resultado principal (60 s)
+
+**Título en pantalla:** «El modelo mejora al prorrateo en los 12 escenarios»
 
 **Idea que debe quedar:** el modelo mejora al prorrateo en los 12 escenarios; la ventaja crece cuanto más falta, pero no alcanza el umbral clínico cuando falta una subescala entera.
 
@@ -81,6 +98,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 **Señalar:** la pareja de barras «Todos» (2,40 frente a 3,41), después «Bloque completo» (4,44 frente a 9,18) y la línea punteada del umbral.
 
 ## Diapositiva 6. Generalización y sobreajuste (70 s)
+
+**Título en pantalla:** «Generaliza a personas nuevas, sin señal de sobreajuste»
 
 **Idea que debe quedar:** el modelo rinde casi igual en personas nuevas que en las de entrenamiento, y no hay señal de sobreajuste en el punto en que se detuvo.
 
@@ -102,6 +121,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 ## Diapositiva 7. De dónde viene la mejora (55 s)
 
+**Título en pantalla:** «La ventaja viene de los 42 ítems, no de la información extra»
+
 **Idea que debe quedar:** la ventaja procede de cómo el modelo aprovecha los 42 ítems, no del tamaño del modelo ni de la información adicional.
 
 **Texto para decir:**
@@ -118,6 +139,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 ## Diapositiva 8. Qué mira el modelo (40 s)
 
+**Título en pantalla:** «La atención sigue la estructura del cuestionario»
+
 **Idea que debe quedar:** la atención es coherente con la estructura del cuestionario, pero no es una explicación causal.
 
 **Texto para decir:**
@@ -131,6 +154,8 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 **Señalar:** los tres bloques oscuros sobre la diagonal (Depresión, Ansiedad, Estrés).
 
 ## Diapositiva 9. Límite principal y siguiente paso (75 s)
+
+**Título en pantalla:** «Límite principal: subestima los puntajes más altos»
 
 **Idea que debe quedar:** el modelo subestima los puntajes más altos; ese es el límite que más importa para un uso clínico. Cierre de la parte.
 
@@ -165,21 +190,26 @@ Las diapositivas 4, 5, 6 y 9 no se recortan. En las demás puede decirse solo es
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
 | ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT del curso. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
-| ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | 7b |
+| ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |
 | ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. | Diapositiva 7 |
 | ¿Y frente a una referencia más exigente? | Frente al prorrateo global, cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,58 frente a 6,45), pero deja dentro del umbral al mismo porcentaje de personas (24,1 % en ambos casos). | — |
-| ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. | 5b |
+| ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. | Respaldo «detalle por escenario» |
 | ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. En la última capa la preferencia por la propia subescala baja a entre 1,1 y 1,5 veces. | Diapositiva 8 |
 | ¿Cuánto costó entrenar? | Cada modelo base tardó entre 2,5 y 5 minutos en una GPU L4 de Colab, contando la validación de cada época. Las 26 corridas del estudio suman 114 minutos de entrenamiento (182 con la validación); las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4 (83 con la validación). | — |
 | ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. | — |
-| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. | 4b |
-| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. | 6b |
-| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. | 7b y diapositiva 9 |
+| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. | Respaldo «cinco semillas» |
+| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. | Respaldo «curva por datos» |
+| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. | Respaldo «variantes» y diapositiva 9 |
 | ¿El sesgo hacia el centro es peor que el del prorrateo? | Depende. Cuando quedan ítems de la subescala, sí: el prorrateo casi no tiene sesgo en el nivel más alto (−0,1 frente a −1,0), aunque su error absoluto es mayor (2,7 frente a 2,3). Cuando falta la subescala completa, el prorrateo es mucho peor (−13,5 frente a −4,2). | Diapositiva 9 |
 
-Páginas de las diapositivas de respaldo: 4b, página 11; 5b, página 12; 6b, página 13; 7b, página 14.
+Orden de las diapositivas de respaldo, después de la separadora:
+
+1. Respaldo «cinco semillas»: validación de las cinco semillas.
+2. Respaldo «detalle por escenario»: detalle por escenario y subescala.
+3. Respaldo «curva por datos»: curva de aprendizaje por cantidad de datos.
+4. Respaldo «variantes»: variantes frente a la base.
 
 ## Figuras de cada diapositiva
 
@@ -191,10 +221,10 @@ Páginas de las diapositivas de respaldo: 4b, página 11; 5b, página 12; 6b, p�
 | 7 | `figures/19_aporte_auxiliares.png` |
 | 8 | `figures/10_mapa_atencion_capa1.png` |
 | 9 | `figures/25_sesgo_por_severidad.png` |
-| 4b | `figures/07_curvas_preentrenamiento.png` |
-| 5b | `figures/15_mae_mapa_escenario_subescala.png` |
-| 6b | `figures/13_curva_aprendizaje_datos.png` |
-| 7b | `figures/20_variantes_diferencias.png` |
+| Respaldo «cinco semillas» | `figures/07_curvas_preentrenamiento.png` |
+| Respaldo «detalle por escenario» | `figures/15_mae_mapa_escenario_subescala.png` |
+| Respaldo «curva por datos» | `figures/13_curva_aprendizaje_datos.png` |
+| Respaldo «variantes» | `figures/20_variantes_diferencias.png` |
 
 ## Referencias para citar
 

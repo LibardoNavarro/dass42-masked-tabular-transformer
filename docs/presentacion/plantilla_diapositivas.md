@@ -1,6 +1,6 @@
 ---
 marp: true
-paginate: true
+paginate: false
 size: 16:9
 style: |
   section { font-size: 25px; padding: 44px 60px; place-content: start; }
@@ -15,16 +15,22 @@ style: |
 ---
 
 <!-- Plantilla común. Copiar como integranteN_diapositivas.md y sustituir los textos entre corchetes.
-     Clases por diapositiva: portada (centrada), texto (letra mayor, sin figura), separador. -->
+     Clases por diapositiva: portada (centrada), texto (letra mayor, sin figura), separador.
+     Sin números en los títulos ni en las páginas: la numeración se activa al unir las partes (paginate: true). -->
 
 <!-- _class: portada -->
 
 # [Título de la parte]
 
-**Proyecto DASS-42 — Parte [N]**
-[Nombre del integrante]
+**Proyecto DASS-42 — Parte [N]: [qué es esta parte]**
 
-[Una frase: qué pregunta responde esta parte.]
+**Pregunta:** [qué pregunta responde esta parte]
+
+- **Entrada:** [con qué se trabaja]
+- **Salida:** [qué se obtiene]
+- **Referencia:** [contra qué se compara]
+
+**Recorrido:** [paso 1] → [paso 2] → [paso 3]
 
 ---
 
@@ -83,7 +89,7 @@ Solo se muestran si hay preguntas.
 
 ---
 
-## [Nb. Respaldo: qué muestra]
+## [Respaldo: qué muestra]
 
 ![w:1000]([../../figures/NN_nombre.png])
 

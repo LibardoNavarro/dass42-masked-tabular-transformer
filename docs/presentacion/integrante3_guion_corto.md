@@ -1,44 +1,62 @@
 # Guion corto de exposición — Parte 3: Tabular Transformer y preentrenamiento
 
-Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de exposición es reducido. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas_corta.md`, con la misma numeración. La versión completa (9 diapositivas, entre 8 y 9 minutos) está en `integrante3_guion.md`. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
+Versión corta del guion de la parte 3, para cuando el tiempo de exposición es reducido. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas_corta.md`, en el mismo orden. La versión completa (9 diapositivas, entre 8 y 9 minutos) está en `integrante3_guion.md`. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
 
 ## Cómo usar este guion
 
 - Cada diapositiva tiene un bloque **Texto para decir**. Está escrito para decirse en voz alta tal como está: leído de corrido cubre la parte completa, de principio a fin.
 - **Señalar** indica qué mostrar en la figura mientras se habla.
 - Las cifras del texto están redondeadas para decirlas en voz alta; las exactas están en la diapositiva.
-- Duración: unos 4 minutos y medio a ritmo normal (cerca de 670 palabras), en 5 diapositivas. El tiempo de cada diapositiva es orientativo.
-- Las diapositivas de respaldo (2b a 5b) están al final del archivo, en las páginas 7 a 12. No se presentan; se abren solo si hay una pregunta.
+- Duración: unos 5 minutos a ritmo normal (cerca de 700 palabras), en 6 diapositivas. El tiempo de cada diapositiva es orientativo.
+- Las diapositivas no llevan número en el título ni en la página, porque las partes del equipo se unen después en una sola presentación. La numeración de este guion es el orden dentro de la parte; cada sección indica el **título en pantalla** de su diapositiva.
+- Las diapositivas de respaldo están al final, después de la separadora «Diapositivas de respaldo». No se presentan; se abren solo si hay una pregunta. Se identifican por su título («Respaldo: …»).
 
 ## Qué se conserva y qué pasa a respaldo
 
-| Contenido | En la versión corta |
-|---|---|
-| Problema, fichas, autoatención y preentrenamiento | Diapositiva 1 (antes, diapositivas 1 a 3) |
-| Entrenamiento y generalización | Diapositiva 2 (antes, 4 y 6); el detalle de las cuatro comprobaciones pasa a 2b, 2c y 2d |
-| Resultado frente al prorrateo | Diapositiva 3 (antes, 5) |
-| Detalle por escenario y subescala | Diapositiva 4, con una sola frase (antes, respaldo 5b) |
-| De dónde viene la mejora | Una viñeta y una frase en la diapositiva 3 (antes, 7); la figura pasa a 3b y las variantes a 3c |
-| Mapa de atención | Solo respaldo, 5b (antes, 8) |
-| Límite principal y siguiente paso | Diapositiva 5 (antes, 9) |
+| Contenido | En la versión corta | En la versión completa |
+|---|---|---|
+| Presentación de la parte: pregunta, entrada, salida y referencia | Diapositiva 1 | Diapositiva 1 |
+| Fichas, autoatención y preentrenamiento | Diapositiva 2 | Diapositivas 2 y 3 |
+| Entrenamiento y generalización | Diapositiva 3; el detalle pasa a los respaldos «cinco semillas», «brecha» y «curva por datos» | Diapositivas 4 y 6 |
+| Resultado frente al prorrateo | Diapositiva 4 | Diapositiva 5 |
+| Detalle por escenario y subescala | Diapositiva 5, con una sola frase | Respaldo |
+| De dónde viene la mejora | Una viñeta y una frase en la diapositiva 4; respaldos «42 ítems» y «variantes» | Diapositiva 7 |
+| Mapa de atención | Respaldo «atención» | Diapositiva 8 |
+| Límite principal y siguiente paso | Diapositiva 6 | Diapositiva 9 |
 
-## Diapositiva 1. El problema y el modelo (70 s)
+## Diapositiva 1. Presentación de la parte (40 s)
 
-**Idea que debe quedar:** el modelo aprende a completar un cuestionario incompleto, y con eso se estima el puntaje.
+**Título en pantalla:** «Tabular Transformer y preentrenamiento autosupervisado»
+
+**Idea que debe quedar:** qué pregunta responde esta parte y qué se va a mostrar.
 
 **Texto para decir:**
 
 > Mi parte es la tercera: el modelo principal del proyecto, un Tabular Transformer, y su preentrenamiento.
 >
-> Una persona respondió solo una parte de las 42 preguntas del DASS-42 y queremos estimar sus puntajes de Depresión, Ansiedad y Estrés. El modelo no predice el puntaje directamente: completa el cuestionario, y el puntaje se calcula con las respuestas que sí están más las estimadas.
+> La pregunta es si un modelo que solo aprende a completar un cuestionario incompleto estima los puntajes mejor que el prorrateo clínico. Una persona respondió solo una parte de las 42 preguntas del DASS-42. El modelo no predice el puntaje directamente: completa el cuestionario, y el puntaje se calcula con las respuestas que sí están más las estimadas. La referencia, el prorrateo, rellena lo que falta con el promedio de las preguntas respondidas de la misma subescala.
 >
+> Voy a mostrar el modelo, su entrenamiento, el resultado frente al prorrateo y sus límites.
+
+**Señalar:** la pregunta y, al final, la línea del recorrido.
+
+## Diapositiva 2. El modelo (40 s)
+
+**Título en pantalla:** «Cada pregunta es una ficha; el modelo reconstruye las respuestas ocultas»
+
+**Idea que debe quedar:** el cuestionario se trata como una secuencia de fichas, y el modelo se entrena ocultando respuestas y reconstruyéndolas.
+
+**Texto para decir:**
+
 > Cada pregunta entra como una ficha, igual que un parche de imagen en el ViT: un vector indica qué pregunta es y otro qué se respondió. Si la respuesta falta, entra el símbolo MASK. Las fichas pasan por un codificador con autoatención, de modo que una pregunta oculta puede consultar a las que sí se respondieron. No hay codificación posicional, porque las columnas de una tabla no tienen orden.
 >
-> Se entrena como BERT: en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas, sin etiquetas externas. La referencia es el prorrateo clínico, que rellena lo que falta con el promedio de las preguntas respondidas de la misma subescala.
+> Se entrena como BERT: en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas, sin etiquetas externas.
 
 **Señalar:** en el esquema, la ficha `P2 = [MASK]` a la entrada y su salida.
 
-## Diapositiva 2. Entrenamiento y generalización (50 s)
+## Diapositiva 3. Entrenamiento y generalización (50 s)
+
+**Título en pantalla:** «Entrenamiento corto y estable, sin señal de sobreajuste»
 
 **Idea que debe quedar:** el entrenamiento es corto y estable entre semillas, y el modelo rinde casi igual en personas nuevas.
 
@@ -52,7 +70,9 @@ Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de 
 
 **Señalar:** el círculo de la mejor época y la franja gris de las 12 épocas de paciencia.
 
-## Diapositiva 3. Resultado principal (70 s)
+## Diapositiva 4. Resultado principal (70 s)
+
+**Título en pantalla:** «El modelo mejora al prorrateo en los 12 escenarios»
 
 **Idea que debe quedar:** el modelo mejora al prorrateo en los 12 escenarios; la ventaja viene de las 42 respuestas, pero no alcanza el umbral clínico cuando falta una subescala entera.
 
@@ -68,7 +88,9 @@ Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de 
 
 **Señalar:** la pareja de barras «Todos» (2,40 frente a 3,41), después «Bloque completo» (4,44 frente a 9,18) y la línea punteada del umbral.
 
-## Diapositiva 4. Detalle por escenario y subescala (25 s)
+## Diapositiva 5. Detalle por escenario y subescala (25 s)
+
+**Título en pantalla:** «Menor error en las 30 combinaciones de escenario y subescala»
 
 **Idea que debe quedar:** la mejora no es un efecto del promedio: aparece en cada escenario y en cada subescala.
 
@@ -78,7 +100,9 @@ Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de 
 
 **Señalar:** el panel verde completo y, abajo, las tres filas de subescala completa (47 %, 51 % y 58 %).
 
-## Diapositiva 5. Límite principal y siguiente paso (55 s)
+## Diapositiva 6. Límite principal y siguiente paso (55 s)
+
+**Título en pantalla:** «Límite principal: subestima los puntajes más altos»
 
 **Idea que debe quedar:** el modelo subestima los puntajes más altos; ese es el límite que más importa para un uso clínico. Cierre de la parte.
 
@@ -96,9 +120,9 @@ Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de 
 
 ## Si el tiempo es todavía menor
 
-Con unos 2 minutos y medio, se muestran solo las diapositivas 3 y 5 y se dice esto antes de la 3:
+Con unos 3 minutos, se muestran solo las diapositivas 1, 4 y 6. Después del texto de la diapositiva 1 se añade esta frase, que sustituye a las diapositivas 2 y 3:
 
-> Mi parte es el modelo principal: un Transformer pequeño que trata cada pregunta como una ficha y se entrena ocultando respuestas al azar para reconstruirlas. El puntaje se calcula con las respuestas observadas más las estimadas.
+> El modelo es un Transformer pequeño que trata cada pregunta como una ficha y se entrena ocultando respuestas al azar para reconstruirlas; su entrenamiento es estable entre semillas y no muestra sobreajuste.
 
 ## Preguntas probables y respuesta breve
 
@@ -106,36 +130,43 @@ Con unos 2 minutos y medio, se muestran solo las diapositivas 3 y 5 y se dice es
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
 | ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT del curso. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
-| ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | 3c |
+| ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |
-| ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. | 3b |
+| ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. | Respaldo «42 ítems» |
 | ¿Y frente a una referencia más exigente? | Frente al prorrateo global, cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,58 frente a 6,45), pero deja dentro del umbral al mismo porcentaje de personas (24,1 % en ambos casos). | — |
-| ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. | Diapositiva 4 |
-| ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. En la última capa la preferencia por la propia subescala baja a entre 1,1 y 1,5 veces. | 5b |
+| ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. | Diapositiva 5 |
+| ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. En la última capa la preferencia por la propia subescala baja a entre 1,1 y 1,5 veces. | Respaldo «atención» |
 | ¿Cuánto costó entrenar? | Cada modelo base tardó entre 2,5 y 5 minutos en una GPU L4 de Colab, contando la validación de cada época. Las 26 corridas del estudio suman 114 minutos de entrenamiento (182 con la validación); las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4 (83 con la validación). | — |
-| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. | 3b |
-| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. | 2c |
-| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. | 2d |
-| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. | 3c y diapositiva 5 |
-| ¿El sesgo hacia el centro es peor que el del prorrateo? | Depende. Cuando quedan ítems de la subescala, sí: el prorrateo casi no tiene sesgo en el nivel más alto (−0,1 frente a −1,0), aunque su error absoluto es mayor (2,7 frente a 2,3). Cuando falta la subescala completa, el prorrateo es mucho peor (−13,5 frente a −4,2). | Diapositiva 5 |
-| ¿Las cinco semillas se comportan igual? | Sí. Recorren la misma trayectoria y difieren en cuándo se detuvo cada una: la mejor época está entre la 36 y la 90. La entropía cruzada es 0,9877 ± 0,0014. | 2b |
+| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. | Respaldo «42 ítems» |
+| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. | Respaldo «brecha» |
+| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. | Respaldo «curva por datos» |
+| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. | Respaldo «variantes» y diapositiva 6 |
+| ¿El sesgo hacia el centro es peor que el del prorrateo? | Depende. Cuando quedan ítems de la subescala, sí: el prorrateo casi no tiene sesgo en el nivel más alto (−0,1 frente a −1,0), aunque su error absoluto es mayor (2,7 frente a 2,3). Cuando falta la subescala completa, el prorrateo es mucho peor (−13,5 frente a −4,2). | Diapositiva 6 |
+| ¿Las cinco semillas se comportan igual? | Sí. Recorren la misma trayectoria y difieren en cuándo se detuvo cada una: la mejor época está entre la 36 y la 90. La entropía cruzada es 0,9877 ± 0,0014. | Respaldo «cinco semillas» |
 
-Páginas de las diapositivas de respaldo: 2b, página 7; 2c, página 8; 2d, página 9; 3b, página 10; 3c, página 11; 5b, página 12.
+Orden de las diapositivas de respaldo, después de la separadora:
+
+1. Respaldo «cinco semillas»: validación de las cinco semillas.
+2. Respaldo «brecha»: brecha entre entrenamiento y validación.
+3. Respaldo «curva por datos»: curva de aprendizaje por cantidad de datos.
+4. Respaldo «42 ítems»: la ventaja viene de los 42 ítems.
+5. Respaldo «variantes»: variantes frente a la base.
+6. Respaldo «atención»: la atención sigue la estructura del cuestionario.
 
 ## Figuras de cada diapositiva
 
 | Diapositiva | Figura |
 |---|---|
-| 2 | `figures/07_curvas_semilla_42.png` |
-| 3 | `figures/16_mae_por_familia.png` |
-| 4 | `figures/15_mae_mapa_escenario_subescala.png` |
-| 5 | `figures/25_sesgo_por_severidad.png` |
-| 2b | `figures/07_curvas_preentrenamiento.png` |
-| 2c | `figures/12_brecha_generalizacion.png` |
-| 2d | `figures/13_curva_aprendizaje_datos.png` |
-| 3b | `figures/19_aporte_auxiliares.png` |
-| 3c | `figures/20_variantes_diferencias.png` |
-| 5b | `figures/10_mapa_atencion_capa1.png` |
+| 3 | `figures/07_curvas_semilla_42.png` |
+| 4 | `figures/16_mae_por_familia.png` |
+| 5 | `figures/15_mae_mapa_escenario_subescala.png` |
+| 6 | `figures/25_sesgo_por_severidad.png` |
+| Respaldo «cinco semillas» | `figures/07_curvas_preentrenamiento.png` |
+| Respaldo «brecha» | `figures/12_brecha_generalizacion.png` |
+| Respaldo «curva por datos» | `figures/13_curva_aprendizaje_datos.png` |
+| Respaldo «42 ítems» | `figures/19_aporte_auxiliares.png` |
+| Respaldo «variantes» | `figures/20_variantes_diferencias.png` |
+| Respaldo «atención» | `figures/10_mapa_atencion_capa1.png` |
 
 Las referencias para citar están en `integrante3_guion.md`.

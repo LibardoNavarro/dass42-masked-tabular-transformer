@@ -26,7 +26,7 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `figures/14_…` a `figures/28_…` | Máscaras de entrenamiento, mapa de error por escenario y subescala, error por familia, umbral clínico, capacidad, aporte de las variables auxiliares, variantes frente a la base (por familia y por escenario), antes y después de la mejor época, brecha según la capacidad, error por subgrupo, sesgo por severidad, dificultad frente a correlación entre ítems y atención por capa |
 | `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (9 diapositivas y 4 de respaldo) |
 | `docs/presentacion/integrante3_guion.md` | Guion de la parte 3: texto para decir en cada diapositiva y preguntas probables |
-| `docs/presentacion/integrante3_diapositivas_corta.md` y `integrante3_guion_corto.md` | Versión corta de la exposición (5 diapositivas y 6 de respaldo, unos 4 minutos y medio), con las mismas figuras y cifras |
+| `docs/presentacion/integrante3_diapositivas_corta.md` y `integrante3_guion_corto.md` | Versión corta de la exposición (6 diapositivas y 6 de respaldo, unos 5 minutos), con las mismas figuras y cifras |
 | `docs/REPRODUCIBILIDAD.md` | Guía para verificar, regenerar los resultados sin entrenar y reentrenar los modelos, con las órdenes de cada condición experimental |
 | `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
 
