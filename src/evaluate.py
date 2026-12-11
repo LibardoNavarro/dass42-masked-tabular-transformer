@@ -60,10 +60,10 @@ from .pretrain_analysis import FAMILIES, global_prorate_scores, hidden_subscale_
 EVAL_DIR = PROJECT_ROOT / "runs" / "eval"
 CLINICAL_THRESHOLD = 2.0
 
-# Registro declarativo por defecto: incluye prorrateo, los 6 modelos clásicos de
-# Parte 2 (`src/models/baselines_clasicos.joblib`) y el Tabular Transformer Fase 1
-# de Parte 3. Cuando Parte 4 congele sus corridas en `val` (MLP, Fase 2 y ablación),
-# basta añadir sus entradas `npz_runs` aquí sin modificar la lógica de evaluación.
+# Registro declarativo completo (Partes 1, 2, 3 y 4 integradas):
+# Incluye prorrateo, los 6 modelos clásicos de Parte 2 (`baselines_clasicos.joblib`),
+# el MLP con máscara (5 semillas, Parte 4), el Tabular Transformer Fase 1 (Parte 3)
+# y el Tabular Transformer Fase 2 con ajuste fino orientado al puntaje (3 semillas, Parte 4).
 DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "moda": {
         "label": "Moda (Parte 2)",
@@ -103,20 +103,40 @@ DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "kind": "baselines_joblib",
         "baseline_name": "LightGBM",
     },
+    "mlp_mascara": {
+        "label": "MLP con máscara (comité 5 sem., P4)",
+        "kind": "torch_runs",
+        "arch": "mlp",
+        "run_dirs": [
+            f"runs/mlp/mlp_256x256x128_aux1_seed{s}"
+            for s in (42, 43, 44, 45, 46)
+        ],
+    },
     "transformer_f1_solo_dass": {
         "label": "Transformer Fase 1 solo-DASS (3 sem.)",
-        "kind": "npz_runs",
+        "kind": "torch_runs",
+        "arch": "transformer",
         "run_dirs": [
             f"runs/pretrain/d64_L3_H4_aux0_pos0_blk0_ord0_seed{s}"
             for s in (42, 43, 44)
         ],
     },
     "transformer_f1": {
-        "label": "Transformer Fase 1 (comité 5 sem.)",
-        "kind": "npz_runs",
+        "label": "Transformer Fase 1 (comité 5 sem., P3)",
+        "kind": "torch_runs",
+        "arch": "transformer",
         "run_dirs": [
             f"runs/pretrain/d64_L3_H4_aux1_pos0_blk0_ord0_seed{s}"
             for s in (42, 43, 44, 45, 46)
+        ],
+    },
+    "transformer_f2": {
+        "label": "Transformer Fase 2 (comité 3 sem., P4)",
+        "kind": "torch_runs",
+        "arch": "transformer",
+        "run_dirs": [
+            f"runs/finetune/ft_d64_L3_H4_aux1_pos0_blk0_ord0_sw0p25_seed{s}"
+            for s in (42, 43, 44)
         ],
     },
 }
@@ -255,30 +275,53 @@ def _predict_classical_baselines_batch(
     batch_size: int = 512,
 ) -> Dict[str, Dict[str, Any]]:
     """Ejecuta en lote los modelos clásicos de Parte 2 evitando recalcular MICE auxiliar."""
+    from concurrent.futures import ThreadPoolExecutor
     from .baselines_clasicos import load_baselines, predict_baselines
 
     if bundle is None:
         bundle = load_baselines()
     qa = split_data["qa"]
     names = tuple(baseline_names)
+    fast_names = tuple(n for n in names if n != "KNN")
+    has_knn = "KNN" in names
     per_model_scores: Dict[str, Dict[str, np.ndarray]] = {n: {} for n in names}
     per_model_items: Dict[str, Dict[str, np.ndarray]] = {n: {} for n in names}
 
-    for sc in scenarios:
-        mask = masks[sc]
-        qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
-        preds = predict_baselines(
-            bundle=bundle,
-            qa_masked=qa_masked,
-            mask=mask,
-            aux=split_data,
-            models=names,
-            batch_size=batch_size,
-        )
-        for name in names:
-            eq = preds[name]["qa_pred"].astype(np.float64)
-            per_model_items[name][sc] = eq
-            per_model_scores[name][sc] = reconstruct_subscale_scores(qa, eq, mask)
+    if fast_names:
+        for sc in scenarios:
+            mask = masks[sc]
+            qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
+            preds = predict_baselines(
+                bundle=bundle,
+                qa_masked=qa_masked,
+                mask=mask,
+                aux=split_data,
+                models=fast_names,
+                batch_size=batch_size,
+            )
+            for name in fast_names:
+                eq = preds[name]["qa_pred"].astype(np.float64)
+                per_model_items[name][sc] = eq
+                per_model_scores[name][sc] = reconstruct_subscale_scores(qa, eq, mask)
+
+    if has_knn:
+        def _run_knn_sc(sc: str):
+            mask = masks[sc]
+            qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
+            eq = predict_baselines(
+                bundle=bundle,
+                qa_masked=qa_masked,
+                mask=mask,
+                aux=split_data,
+                models=("KNN",),
+                batch_size=batch_size,
+            )["KNN"]["qa_pred"].astype(np.float64)
+            return sc, eq, reconstruct_subscale_scores(qa, eq, mask)
+
+        with ThreadPoolExecutor(max_workers=min(6, len(scenarios))) as ex:
+            for sc, eq, sc_hat in ex.map(_run_knn_sc, scenarios):
+                per_model_items["KNN"][sc] = eq
+                per_model_scores["KNN"][sc] = sc_hat
 
     return {
         name: {
@@ -289,6 +332,35 @@ def _predict_classical_baselines_batch(
         }
         for name in names
     }
+
+
+def _load_torch_checkpoint_model(run_dir: Path, arch: str, device):
+    """Carga un checkpoint congelado (`best.pt`) en modo inferencia sin reentrenar."""
+    import torch
+
+    ckpt_path = run_dir / "checkpoints" / "best.pt"
+    if not ckpt_path.exists():
+        raise FileNotFoundError(f"No existe el checkpoint congelado {ckpt_path}")
+    ckpt = torch.load(ckpt_path, map_location=device, weights_only=True)
+    if arch == "transformer":
+        from .models.tabular_transformer import TabularTransformer, TransformerConfig
+
+        cfg = TransformerConfig(**ckpt["model_config"])
+        model = TabularTransformer(cfg).to(device)
+    elif arch == "mlp":
+        from .models.mlp_masked import MLPConfig, MaskedMLP
+
+        mcfg = dict(ckpt["model_config"])
+        if isinstance(mcfg.get("hidden_dims"), list):
+            mcfg["hidden_dims"] = tuple(mcfg["hidden_dims"])
+        cfg = MLPConfig(**mcfg)
+        model = MaskedMLP(cfg).to(device)
+    else:
+        raise ValueError(f"Arquitectura PyTorch no soportada: {arch!r}")
+
+    model.load_state_dict(ckpt["model_state"])
+    model.eval()
+    return model
 
 
 def load_model_scenario_predictions(
@@ -304,11 +376,9 @@ def load_model_scenario_predictions(
 ) -> Dict[str, Any]:
     """Carga predicciones de un modelo (o comité de semillas) en todos los escenarios.
 
-    Retorna:
-      per_seed_scores:  lista de dicts `{sc: (N, 3)}` (una entrada por semilla; 1 para baselines)
-      committee_scores: dict `{sc: (N, 3)}` (promedio de E[q] entre semillas -> reconstruct_subscale_scores)
-      committee_items:  dict `{sc: (N, 42)}` (E[q] del comité en [0, 3])
-      n_seeds:          int
+    Para `npz_runs` y `torch_runs`: si existe `preds_<split>.npz` lo carga directamente;
+    si falta (p. ej. `seed44` en Fase 2 o la evaluación única final en `test`), ejecuta
+    inferencia pura sobre `checkpoints/best.pt` congelado sin escribir en carpetas ajenas.
     """
     kind = model_spec["kind"]
     qa = split_data["qa"]
@@ -332,24 +402,45 @@ def load_model_scenario_predictions(
             [bname], split_data, masks, scenarios=MASK_SCENARIOS, bundle=baselines_bundle
         )[bname]
 
-    if kind == "npz_runs":
+    if kind in ("npz_runs", "torch_runs"):
         run_dirs = [root / d for d in model_spec["run_dirs"]]
+        arch = model_spec.get("arch", "transformer")
         per_seed_scores: List[Dict[str, np.ndarray]] = []
         acc_items: Dict[str, np.ndarray] = {}
         fname = f"preds_{split_name}.npz"
+
+        feats = None
+        device = None
+        predict_fn = None
+
         for rdir in run_dirs:
             npz_path = rdir / fname
-            if not npz_path.exists():
-                raise FileNotFoundError(
-                    f"No existe {npz_path}. Exporta primero las predicciones del split '{split_name}'."
-                )
             seed_sc: Dict[str, np.ndarray] = {}
-            with np.load(npz_path) as z:
-                assert np.array_equal(z["orig_row_id"], orig_ids), (
-                    f"orig_row_id desalineado en {npz_path}"
-                )
+            if npz_path.exists():
+                with np.load(npz_path) as z:
+                    assert np.array_equal(z["orig_row_id"], orig_ids), (
+                        f"orig_row_id desalineado en {npz_path}"
+                    )
+                    for sc in MASK_SCENARIOS:
+                        eq = z[sc].astype(np.float64)
+                        seed_sc[sc] = reconstruct_subscale_scores(qa, eq, masks[sc])
+                        acc_items[sc] = eq if sc not in acc_items else acc_items[sc] + eq
+            else:
+                if kind == "npz_runs":
+                    raise FileNotFoundError(
+                        f"No existe {npz_path}. Exporta primero las predicciones del split '{split_name}'."
+                    )
+                if feats is None:
+                    import torch
+                    from .features import build_features
+                    from .predict import predict_expected_items
+
+                    feats = build_features(split_data)
+                    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+                    predict_fn = predict_expected_items
+                mod = _load_torch_checkpoint_model(rdir, arch=arch, device=device)
                 for sc in MASK_SCENARIOS:
-                    eq = z[sc].astype(np.float64)
+                    eq = predict_fn(mod, feats, masks[sc], device=device).astype(np.float64)
                     seed_sc[sc] = reconstruct_subscale_scores(qa, eq, masks[sc])
                     acc_items[sc] = eq if sc not in acc_items else acc_items[sc] + eq
             per_seed_scores.append(seed_sc)
@@ -499,20 +590,22 @@ def evaluate_tolerance_curve(
     split_name: str,
     split_data: Dict[str, np.ndarray],
     train_subscale_means: np.ndarray,
-    model_run_dirs: Sequence[Path],
+    tf1_run_dirs: Sequence[Path],
     allow_test: bool = False,
     baselines_bundle: Optional[Dict[str, Any]] = None,
+    mlp_run_dirs: Optional[Sequence[Path]] = None,
+    tf2_run_dirs: Optional[Sequence[Path]] = None,
 ) -> Dict[str, Any]:
     """Evalúa la curva densa de tolerancia (4..36 ítems ocultos) sobre `eval_masks_curve.npz`.
 
-    Incluye Prorrateo (subescala y global), MICE, Ridge y LightGBM (Parte 2) y
-    Transformer Fase 1 (comité y media ± DE de 5 semillas). Solo ejecuta inferencia.
+    Incluye Prorrateo (subescala y global), MICE, Ridge y LightGBM (Parte 2),
+    MLP con máscara (Parte 4), Transformer Fase 1 (Parte 3) y Transformer Fase 2 (Parte 4).
     """
     assert_split_allowed(split_name, allow_test=allow_test)
     import torch
     from .baselines_clasicos import load_baselines, predict_baselines
     from .features import build_features
-    from .predict import features_to_device, load_run_model, predict_expected_items
+    from .predict import predict_expected_items
 
     curve_masks = load_curve_masks(split_name)
     feats = build_features(split_data)
@@ -523,15 +616,31 @@ def evaluate_tolerance_curve(
         baselines_bundle = load_baselines()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _ = features_to_device(feats, device)
-    models = [load_run_model(d, device=device)[0] for d in model_run_dirs]
+    tf1_models = [_load_torch_checkpoint_model(d, "transformer", device) for d in tf1_run_dirs]
+    mlp_models = [_load_torch_checkpoint_model(d, "mlp", device) for d in (mlp_run_dirs or [])]
+    tf2_models = [_load_torch_checkpoint_model(d, "transformer", device) for d in (tf2_run_dirs or [])]
 
-    # Precalcular predicciones de comité + por semilla + baselines clásicos en los 18 escenarios
     out: Dict[str, Any] = {
         "counts": list(CURVE_MASKED_COUNTS),
         "threshold": CLINICAL_THRESHOLD,
         "methods": {},
     }
+
+    def _eval_ensemble_mask(mod_list, mask):
+        seed_eqs = []
+        seed_maes = []
+        for mod in mod_list:
+            eq = predict_expected_items(mod, feats, mask, device=device)
+            seed_eqs.append(eq)
+            sc_hat = reconstruct_subscale_scores(qa, eq, mask)
+            seed_maes.append(np.abs(sc_hat - y_true).mean(axis=0))
+        comm_eq = np.mean(seed_eqs, axis=0)
+        comm_hat = reconstruct_subscale_scores(qa, comm_eq, mask)
+        comm_mae = np.abs(comm_hat - y_true).mean(axis=0).tolist()
+        arr = np.array(seed_maes)
+        s_mean = arr.mean(axis=0).tolist()
+        s_sd = arr.std(axis=0, ddof=1).tolist() if len(mod_list) > 1 else [0.0, 0.0, 0.0]
+        return comm_mae, s_mean, s_sd
 
     for family_key, prefix_fn in [
         ("mcar", lambda m: f"curve_mcar_m{m:02d}"),
@@ -542,21 +651,19 @@ def evaluate_tolerance_curve(
         mice_curve = []
         ridge_curve = []
         lgbm_curve = []
-        tf_comm_curve = []
-        tf_seed_mean_curve = []
-        tf_seed_sd_curve = []
+        mlp_comm_curve, mlp_mean_curve, mlp_sd_curve = [], [], []
+        tf1_comm_curve, tf1_mean_curve, tf1_sd_curve = [], [], []
+        tf2_comm_curve, tf2_mean_curve, tf2_sd_curve = [], [], []
 
         for m in CURVE_MASKED_COUNTS:
             sc = prefix_fn(m)
             mask = curve_masks[sc]
 
-            # Prorrateo subescala y global
             ps = prorate_subscale_scores(qa, mask, train_subscale_means)
             pg = global_prorate_scores(qa, mask)
             pro_sub_curve.append(np.abs(ps - y_true).mean(axis=0).tolist())
             pro_glb_curve.append(np.abs(pg - y_true).mean(axis=0).tolist())
 
-            # Baselines multivariados clásicos de Parte 2 (MICE, Ridge, LightGBM)
             qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
             b_preds = predict_baselines(
                 bundle=baselines_bundle,
@@ -569,20 +676,22 @@ def evaluate_tolerance_curve(
                 b_sc = reconstruct_subscale_scores(qa, b_preds[bname]["qa_pred"].astype(np.float64), mask)
                 lst.append(np.abs(b_sc - y_true).mean(axis=0).tolist())
 
-            # Transformer Fase 1 (5 semillas + comité)
-            seed_eqs = []
-            seed_maes = []
-            for mod in models:
-                eq = predict_expected_items(mod, feats, mask, device=device)
-                seed_eqs.append(eq)
-                sc_hat = reconstruct_subscale_scores(qa, eq, mask)
-                seed_maes.append(np.abs(sc_hat - y_true).mean(axis=0))
-            comm_eq = np.mean(seed_eqs, axis=0)
-            comm_hat = reconstruct_subscale_scores(qa, comm_eq, mask)
-            tf_comm_curve.append(np.abs(comm_hat - y_true).mean(axis=0).tolist())
-            seed_maes_arr = np.array(seed_maes)
-            tf_seed_mean_curve.append(seed_maes_arr.mean(axis=0).tolist())
-            tf_seed_sd_curve.append(seed_maes_arr.std(axis=0, ddof=1).tolist())
+            c1, m1, s1 = _eval_ensemble_mask(tf1_models, mask)
+            tf1_comm_curve.append(c1)
+            tf1_mean_curve.append(m1)
+            tf1_sd_curve.append(s1)
+
+            if mlp_models:
+                cm, mm, sm = _eval_ensemble_mask(mlp_models, mask)
+                mlp_comm_curve.append(cm)
+                mlp_mean_curve.append(mm)
+                mlp_sd_curve.append(sm)
+
+            if tf2_models:
+                c2, m2, s2 = _eval_ensemble_mask(tf2_models, mask)
+                tf2_comm_curve.append(c2)
+                tf2_mean_curve.append(m2)
+                tf2_sd_curve.append(s2)
 
         def _pack(curve_mat):
             arr = np.array(curve_mat)  # (9, 3)
@@ -608,18 +717,31 @@ def evaluate_tolerance_curve(
                 "max_hidden_le_2pts_grid": max_discrete,
             }
 
-        out["methods"][family_key] = {
+        fam_dict: Dict[str, Any] = {
             "prorrateo_subescala": _pack(pro_sub_curve),
             "prorrateo_global": _pack(pro_glb_curve),
             "mice": _pack(mice_curve),
             "ridge": _pack(ridge_curve),
             "lightgbm": _pack(lgbm_curve),
-            "transformer_f1_comite": _pack(tf_comm_curve),
+            "transformer_f1_comite": _pack(tf1_comm_curve),
             "transformer_f1_media_semillas": {
-                **_pack(tf_seed_mean_curve),
-                "mae_sd_by_subscale": tf_seed_sd_curve,
+                **_pack(tf1_mean_curve),
+                "mae_sd_by_subscale": tf1_sd_curve,
             },
         }
+        if mlp_models:
+            fam_dict["mlp_mascara_comite"] = _pack(mlp_comm_curve)
+            fam_dict["mlp_mascara_media_semillas"] = {
+                **_pack(mlp_mean_curve),
+                "mae_sd_by_subscale": mlp_sd_curve,
+            }
+        if tf2_models:
+            fam_dict["transformer_f2_comite"] = _pack(tf2_comm_curve)
+            fam_dict["transformer_f2_media_semillas"] = {
+                **_pack(tf2_mean_curve),
+                "mae_sd_by_subscale": tf2_sd_curve,
+            }
+        out["methods"][family_key] = fam_dict
     return out
 
 
@@ -628,26 +750,28 @@ def evaluate_subgroups(
     scores_prorate: Dict[str, np.ndarray],
     split_data: Dict[str, np.ndarray],
     scores_classical: Optional[Dict[str, np.ndarray]] = None,
+    scores_mlp: Optional[Dict[str, np.ndarray]] = None,
+    scores_tf1: Optional[Dict[str, np.ndarray]] = None,
 ) -> Dict[str, Any]:
     """Desglose por país, género, grupo de edad y banda de severidad real (30 celdas)."""
     y_true = split_data["y_scores"].astype(np.float64)
     sev_true = split_data["y_sev"]
     n = len(y_true)
 
-    # Error medio por persona en las 30 celdas activas
-    err_m = np.zeros(n, dtype=np.float64)
-    err_p = np.zeros(n, dtype=np.float64)
-    err_c = np.zeros(n, dtype=np.float64) if scores_classical is not None else None
-    for sc in MASK_SCENARIOS:
-        for k in hidden_subscale_ids(sc):
-            err_m += np.abs(scores_model[sc][:, k] - y_true[:, k])
-            err_p += np.abs(scores_prorate[sc][:, k] - y_true[:, k])
-            if err_c is not None:
-                err_c += np.abs(scores_classical[sc][:, k] - y_true[:, k])
-    err_m /= 30.0
-    err_p /= 30.0
-    if err_c is not None:
-        err_c /= 30.0
+    def _per_person_30(sc_dict: Optional[Dict[str, np.ndarray]]) -> Optional[np.ndarray]:
+        if sc_dict is None:
+            return None
+        acc = np.zeros(n, dtype=np.float64)
+        for sc in MASK_SCENARIOS:
+            for k in hidden_subscale_ids(sc):
+                acc += np.abs(sc_dict[sc][:, k] - y_true[:, k])
+        return acc / 30.0
+
+    err_m = _per_person_30(scores_model)
+    err_p = _per_person_30(scores_prorate)
+    err_c = _per_person_30(scores_classical)
+    err_mlp = _per_person_30(scores_mlp)
+    err_tf1 = _per_person_30(scores_tf1)
 
     def _summarize(mask_idx: np.ndarray) -> Dict[str, float]:
         mm = float(err_m[mask_idx].mean())
@@ -662,13 +786,17 @@ def evaluate_subgroups(
             mc = float(err_c[mask_idx].mean())
             entry["mae_lightgbm"] = mc
             entry["reduction_vs_lightgbm_pct"] = float(100.0 * (mc - mm) / mc) if mc > 0 else 0.0
+        if err_mlp is not None:
+            entry["mae_mlp"] = float(err_mlp[mask_idx].mean())
+        if err_tf1 is not None:
+            entry["mae_tf1"] = float(err_tf1[mask_idx].mean())
         return entry
 
     country = split_data["country"]
     gender = split_data["demo_cat"][:, 0]
     age = split_data["demo_num"][:, 0]
 
-    subgroups = {
+    subgroups: Dict[str, Any] = {
         "pais": {
             "Malasia (MY)": _summarize(country == "MY"),
             "Estados Unidos (US)": _summarize(country == "US"),
@@ -687,7 +815,6 @@ def evaluate_subgroups(
         },
     }
 
-    # Sesgo firmado (predicho - real) por banda de severidad real: parcial vs bloque completo
     partial_scs = [sc for sc in MASK_SCENARIOS if not sc.endswith("_100")]
     block_scs = ["block_dep_100", "block_anx_100", "block_str_100"]
 
@@ -718,6 +845,12 @@ def evaluate_subgroups(
     if scores_classical is not None:
         subgroups["sesgo_por_severidad_parcial_lightgbm"] = _bias_by_sev(scores_classical, partial_scs)
         subgroups["sesgo_por_severidad_bloque_completo_lightgbm"] = _bias_by_sev(scores_classical, block_scs)
+    if scores_mlp is not None:
+        subgroups["sesgo_por_severidad_parcial_mlp"] = _bias_by_sev(scores_mlp, partial_scs)
+        subgroups["sesgo_por_severidad_bloque_completo_mlp"] = _bias_by_sev(scores_mlp, block_scs)
+    if scores_tf1 is not None:
+        subgroups["sesgo_por_severidad_parcial_tf1"] = _bias_by_sev(scores_tf1, partial_scs)
+        subgroups["sesgo_por_severidad_bloque_completo_tf1"] = _bias_by_sev(scores_tf1, block_scs)
     return subgroups
 
 
@@ -984,11 +1117,17 @@ def run_full_evaluation(
     # Bootstrap pareado + Holm-Bonferroni entre modelos clave (diferencia = A - B; < 0 favorece a A)
     comparisons: Dict[str, Any] = {}
     comparison_pairs = [
+        ("transformer_f2", "prorrateo_subescala"),
+        ("transformer_f2", "lightgbm"),
+        ("transformer_f2", "mlp_mascara"),
+        ("transformer_f2", "transformer_f1"),
         ("transformer_f1", "prorrateo_subescala"),
         ("transformer_f1", "prorrateo_global"),
         ("transformer_f1", "mice"),
         ("transformer_f1", "ridge"),
         ("transformer_f1", "lightgbm"),
+        ("transformer_f1", "mlp_mascara"),
+        ("mlp_mascara", "lightgbm"),
         ("transformer_f1_solo_dass", "mice"),
         ("lightgbm", "prorrateo_subescala"),
     ]
@@ -1052,33 +1191,41 @@ def run_full_evaluation(
             "by_scenario_cat_change_pct": sc_boot_cat,
         }
 
-    # Subgrupos y sesgo por severidad
+    # Subgrupos y sesgo por severidad (usa el modelo principal congelado: Fase 2 si está disponible)
     subgroups = {}
-    if "transformer_f1" in loaded and "prorrateo_subescala" in loaded:
+    champion_key = "transformer_f2" if "transformer_f2" in loaded else "transformer_f1"
+    if champion_key in loaded and "prorrateo_subescala" in loaded:
         subgroups = evaluate_subgroups(
-            loaded["transformer_f1"]["committee_scores"],
+            loaded[champion_key]["committee_scores"],
             loaded["prorrateo_subescala"]["committee_scores"],
             sp_data,
             scores_classical=loaded["lightgbm"]["committee_scores"] if "lightgbm" in loaded else None,
+            scores_mlp=loaded["mlp_mascara"]["committee_scores"] if "mlp_mascara" in loaded else None,
+            scores_tf1=loaded["transformer_f1"]["committee_scores"] if "transformer_f1" in loaded else None,
         )
+        subgroups["champion_model"] = champion_key
 
     # Curva densa de tolerancia (4..36 ítems) y atención sobre 5 semillas
-    tf_dirs = [PROJECT_ROOT / d for d in registry["transformer_f1"]["run_dirs"]]
+    tf1_dirs = [PROJECT_ROOT / d for d in registry["transformer_f1"]["run_dirs"]]
+    mlp_dirs = [PROJECT_ROOT / d for d in registry["mlp_mascara"]["run_dirs"]] if "mlp_mascara" in registry else None
+    tf2_dirs = [PROJECT_ROOT / d for d in registry["transformer_f2"]["run_dirs"]] if "transformer_f2" in registry else None
     tolerance_curve = None
     if include_curve and "transformer_f1" in registry:
         tolerance_curve = evaluate_tolerance_curve(
             split,
             sp_data,
             train_subscale_means,
-            tf_dirs,
+            tf1_dirs,
             allow_test=allow_test,
             baselines_bundle=baselines_bundle,
+            mlp_run_dirs=mlp_dirs,
+            tf2_run_dirs=tf2_dirs,
         )
 
     attention_summary = None
     if include_attention and "transformer_f1" in registry:
         attention_summary, attn_arrays = analyze_attention_5seeds(
-            split, sp_data, tf_dirs, allow_test=allow_test
+            split, sp_data, tf1_dirs, allow_test=allow_test
         )
         np.savez_compressed(out_dir / f"attention_{split}.npz", **attn_arrays)
 

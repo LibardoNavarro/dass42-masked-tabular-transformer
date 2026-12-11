@@ -38,7 +38,7 @@
 
 ## LightGBM gana en los 12 escenarios de validación
 
-![w:1080](../../figures/integrante2_resumen_validacion.jpeg)
+![w:1080](../../figures/37_resumen-integrante2.jpeg)
 
 - **MAE global:** 2,04 vs. 2,84 del prorrateo (**−28,2 %**).
 - **Omisión aleatoria:** 17 preguntas ocultas con MAE ≤ 2 en cada subescala; prorrateo: 8 (niveles evaluados).
