@@ -61,7 +61,7 @@ style: |
 
 - **93,4 %** de los 861 pares tiene $r \ge 0{,}30$ en `train` (mediana $0{,}419$)
 - Tres bloques diagonales claros: Depresión ($0{,}60$), Estrés ($0{,}47$) y Ansiedad ($0{,}43$)
-- Correlación entre subescalas ($0{,}38$): permite transferir señal cuando falta un bloque
+- Correlación entre escalas ($0{,}38$): transfiere señal si falta un bloque
 - Sin columnas de ruido ni copias triviales (solo 1 par $\ge 0{,}80$)
 
 ---
@@ -85,7 +85,7 @@ style: |
 
 ## Límites del conjunto de datos y siguiente paso
 
-![w:1020](../../figures/04_tipi_y_sesgos_demograficos.png)
+![w:940](../../figures/04_tipi_y_sesgos_demograficos.png)
 
 - **Sesgo muestral:** 57,2 % de Malasia, 77,2 % mujeres, mediana 21 años y alta autoselección hacia casos severos
 - **Omisión simulada:** las máscaras se aplican sobre encuestas completadas (no capturan omisión selectiva por estigma)
@@ -103,7 +103,7 @@ Solo se muestran si hay preguntas.
 
 ## Respaldo: distribución clínica oficial en entrenamiento
 
-![w:1020](../../figures/02_distribucion_subescalas_y_severidad.png)
+![w:840](../../figures/02_distribucion_subescalas_y_severidad.png)
 
 Riesgo clínico alto (*Severe* o *Extremely Severe*) en `train`: 49,9 % en Depresión, 50,3 % en Ansiedad y 35,4 % en Estrés.
 
