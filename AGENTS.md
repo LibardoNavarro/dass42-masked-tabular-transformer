@@ -5,7 +5,7 @@ Proyecto final de Deep Learning (DASS-42, equipo de 5 integrantes). Alcance del 
 ## Contratos de código que debes leer
 
 - `README_INTEGRANTE_1.md`: contrato de datos, máscaras y reglas anti-fuga.
-- `README_INTEGRANTE_3.md`, cuando exista: contrato del modelo y del formato de predicciones.
+- `README_INTEGRANTE_3.md`: contrato del modelo y del formato de predicciones.
 
 ## Reglas
 
