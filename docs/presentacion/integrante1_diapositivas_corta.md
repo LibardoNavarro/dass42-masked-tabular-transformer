@@ -38,7 +38,7 @@ style: |
 
 ## La limpieza conserva 34 537 respuestas reales (86,8 %) y preserva faltantes
 
-![w:1020](../../figures/01_limpieza_y_calidad.png)
+![w:940](../../figures/01_limpieza_y_calidad.png)
 
 - Filtros auditables: palabras falsas `VCL6/9/12 = 0` (−5 192), edad `[13, 90]` (−8) y tiempo ≥ 42 s (−38)
 - Escala clínica oficial `0..3` (puntajes 0–42); el código `0` en `TIPI` y demografía se convierte a `NaN`
@@ -58,7 +58,7 @@ style: |
 
 ## Particiones balanceadas sin fuga y 12 escenarios congelados
 
-![w:1040](../../figures/05_validacion_particiones_y_mascaras.png)
+![w:880](../../figures/05_validacion_particiones_y_mascaras.png)
 
 - Partición estratificada 70 / 15 / 15 (`SEED = 42`): riesgo alto idéntico en `train`, `val` y `test`
 - Tres mecanismos (`True = oculto`): MCAR (20–75 %), abandono real por `Q#I` (`k = 30..10`) y bloques por subescala
@@ -68,7 +68,7 @@ style: |
 
 ## Límites del conjunto de datos y siguiente paso
 
-![w:1020](../../figures/04_tipi_y_sesgos_demograficos.png)
+![w:940](../../figures/04_tipi_y_sesgos_demograficos.png)
 
 - **Sesgo muestral:** 57,2 % Malasia, 77,2 % mujeres, mediana 21 años y fuerte autoselección hacia casos severos
 - **Omisión simulada:** las máscaras se aplican sobre encuestas completas (no capturan omisión selectiva por estigma)
@@ -94,7 +94,7 @@ Azul = ítem oculto (`True`); blanco = observado (`False`). El escenario `dropou
 
 ## Respaldo: distribución clínica oficial en entrenamiento
 
-![w:1020](../../figures/02_distribucion_subescalas_y_severidad.png)
+![w:840](../../figures/02_distribucion_subescalas_y_severidad.png)
 
 Riesgo clínico alto (*Severe* o *Extremely Severe*) en `train`: 49,9 % en Depresión, 50,3 % en Ansiedad y 35,4 % en Estrés.
 
