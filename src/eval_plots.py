@@ -1,18 +1,14 @@
-"""Figuras de evaluación estadística, curva de tolerancia y atención (Integrante 5).
+"""Figuras finales de evaluación estadística, curva de tolerancia y atención (Integrante 5).
 
-Lee exclusivamente los resultados guardados en `runs/eval/` (por defecto `val`)
+Lee exclusivamente los resultados guardados en `runs/eval/<split>_summary.json`
+(por defecto `test` para el cierre definitivo del proyecto, o `val` si se solicita)
 y genera las figuras 31 a 36 en `figures/` (180 DPI), listas para el cuaderno 05
-y la exposición. No entrena ni carga `test`.
-
-Numeración coordinada con el equipo:
-  - 01–06: Integrante 1 (datos, EDA y máscaras)
-  - 07–28: Integrante 3 (preentrenamiento Tabular Transformer)
-  - 29–30: Integrante 2 (líneas base clásicas)
-  - 31–36: Integrante 5 (evaluación unificada, rigor estadístico y atención)
+y la exposición.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -45,7 +41,7 @@ def _style():
 
 
 def generate_eval_figures(
-    split: str = "val",
+    split: str = "test",
     eval_dir: Path = EVAL_DIR,
     fig_dir: Path = FIGURES_DIR,
 ) -> List[Path]:
@@ -58,7 +54,9 @@ def generate_eval_figures(
     attn_npz = np.load(attn_path) if attn_path.exists() else None
 
     saved: List[Path] = []
-    split_lbl = "Validación" if split == "val" else "Prueba"
+    split_lbl = "Prueba final (test)" if split == "test" else "Validación (val)"
+    champ = "transformer_f2" if "transformer_f2" in rep["models"] else "transformer_f1"
+    champ_lbl = "Transformer Fase 2" if champ == "transformer_f2" else "Transformer Fase 1"
 
     # ------------------------------------------------------------------
     # FIGURA 31: Curva densa de tolerancia frente al umbral de 2 puntos
@@ -73,10 +71,10 @@ def generate_eval_figures(
     ]
     method_styles = [
         ("prorrateo_subescala", "Prorrateo (subescala)", "#f59e0b", "--", "o", 1.9),
-        ("mice", "MICE (Parte 2)", "#10b981", ":", "^", 1.7),
-        ("ridge", "MICE + Ridge (Parte 2)", "#8b5cf6", "-.", "s", 1.7),
-        ("lightgbm", "MICE + LightGBM (Parte 2)", "#ea580c", "-", "v", 1.9),
-        ("transformer_f1_comite", "Transformer Fase 1 (comité 5 sem.)", "#2563eb", "-", "D", 2.3),
+        ("lightgbm", "MICE + LightGBM (P2)", "#ea580c", "-.", "v", 1.8),
+        ("mlp_mascara_comite", "MLP con máscara (5 sem., P4)", "#10b981", ":", "^", 1.9),
+        ("transformer_f1_comite", "Transformer Fase 1 (5 sem., P3)", "#60a5fa", "-", "s", 1.8),
+        ("transformer_f2_comite", "Transformer Fase 2 (3 sem., P4)", "#1d4ed8", "-", "D", 2.4),
     ]
 
     for r_i, (fkey, ftitle) in enumerate(row_specs):
@@ -92,29 +90,27 @@ def generate_eval_figures(
                     continue
                 ys = np.array(mblock[mkey]["mae_by_subscale"])[:, c_i]
                 ax.plot(
-                    counts, ys, linestyle=ls, marker=mk, markersize=4.3, linewidth=lw,
+                    counts, ys, linestyle=ls, marker=mk, markersize=4.2, linewidth=lw,
                     color=col, label=mlbl if (r_i == 0 and c_i == 0) else None,
                 )
-            # Banda ±1 sd de las 5 semillas del Transformer
-            sm = np.array(mblock["transformer_f1_media_semillas"]["mae_by_subscale"])[:, c_i]
-            sd = np.array(mblock["transformer_f1_media_semillas"]["mae_sd_by_subscale"])[:, c_i]
-            ax.fill_between(counts, sm - sd, sm + sd, color="#2563eb", alpha=0.14)
 
-            # Anotar cruce interpolado de 2 pts para Prorrateo, LightGBM y Transformer
             x_pro = mblock["prorrateo_subescala"]["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]]
-            x_lgb = mblock["lightgbm"]["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]] if "lightgbm" in mblock else None
-            x_tf = mblock["transformer_f1_comite"]["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]]
+            x_lgb = mblock["lightgbm"]["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]]
+            x_mlp = mblock["mlp_mascara_comite"]["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]] if "mlp_mascara_comite" in mblock else None
+            x_tf2 = mblock.get("transformer_f2_comite", mblock["transformer_f1_comite"])["crossing_2pts_interp"][SUBSCALE_NAMES[c_i]]
             lines = ["Cruce 2,0 pts:"]
             if x_pro is not None:
                 lines.append(f"Prorrateo ≈ {x_pro:.1f}")
             if x_lgb is not None:
                 lines.append(f"LightGBM ≈ {x_lgb:.1f}")
-            if x_tf is not None:
-                lines.append(f"Transformer ≈ {x_tf:.1f}")
+            if x_mlp is not None:
+                lines.append(f"MLP ≈ {x_mlp:.1f}")
+            if x_tf2 is not None:
+                lines.append(f"TF Fase 2 ≈ {x_tf2:.1f}")
             ax.text(
                 0.04, 0.94, "\n".join(lines),
-                transform=ax.transAxes, va="top", fontsize=8.1,
-                bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#cbd5e1", alpha=0.93),
+                transform=ax.transAxes, va="top", fontsize=7.9,
+                bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor="#cbd5e1", alpha=0.93),
             )
 
             ax.set_title(f"{ftitle} — {stitle}", fontsize=10.3)
@@ -126,9 +122,9 @@ def generate_eval_figures(
             ax.set_ylim(0, 7.2)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=True, bbox_to_anchor=(0.5, 0.995), fontsize=9.3)
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=True, bbox_to_anchor=(0.5, 0.995), fontsize=9.2)
     fig.suptitle(
-        f"Curva de tolerancia al umbral de 2 puntos: clásicos (Parte 2) vs Transformer Fase 1 ({split_lbl})",
+        f"Curva de tolerancia al umbral de 2 puntos: todas las familias ({split_lbl})",
         fontsize=12.4, fontweight="bold", y=1.035,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.925])
@@ -140,11 +136,12 @@ def generate_eval_figures(
     # ------------------------------------------------------------------
     # FIGURA 32: Bootstrap pareado (IC 95 %) + Holm-Bonferroni por escenario
     # ------------------------------------------------------------------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.6, 6.0), sharey=True)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.2, 6.0), sharey=True)
     y_pos = np.arange(len(MASK_SCENARIOS))
     panel_specs = [
-        (ax1, "transformer_f1_vs_prorrateo_subescala", "A. Transformer (comité) − Prorrateo subescala", "#2563eb"),
-        (ax2, "transformer_f1_vs_lightgbm", "B. Transformer (comité) − MICE + LightGBM (Parte 2)", "#0f766e"),
+        (ax1, f"{champ}_vs_prorrateo_subescala", f"A. {champ_lbl} − Prorrateo", "#2563eb"),
+        (ax2, f"{champ}_vs_lightgbm", f"B. {champ_lbl} − LightGBM (P2)", "#0f766e"),
+        (ax3, f"{champ}_vs_mlp_mascara", f"C. {champ_lbl} − MLP máscara (P4)", "#7c3aed"),
     ]
 
     for ax, comp_key, ttl, col in panel_specs:
@@ -158,12 +155,12 @@ def generate_eval_figures(
         ax.errorbar(
             diffs, y_pos,
             xerr=[diffs - lo, hi - diffs],
-            fmt="o", color=col, ecolor=col, elinewidth=2.0, capsize=3.5, markersize=5.5,
+            fmt="o", color=col, ecolor=col, elinewidth=2.0, capsize=3.2, markersize=5.2,
         )
 
         xmin_raw = float(min(lo.min(), 0.0))
         xmax_raw = float(max(hi.max(), 0.0))
-        span = max(xmax_raw - xmin_raw, 0.20)
+        span = max(xmax_raw - xmin_raw, 0.14)
         mid = 0.5 * (xmin_raw + xmax_raw)
         pad_txt = 0.03 * span
 
@@ -176,22 +173,22 @@ def generate_eval_figures(
                 ha = "left"
                 xpos = h_i + pad_txt
             fmt_txt = f"{d:+.3f} ({star})" if span < 1.2 else f"{d:+.2f} ({star})"
-            ax.text(xpos, i, fmt_txt, va="center", ha=ha, fontsize=8.0)
+            ax.text(xpos, i, fmt_txt, va="center", ha=ha, fontsize=7.6)
 
         ax.set_yticks(y_pos)
-        ax.set_yticklabels(MASK_SCENARIOS, fontsize=9)
-        ax.set_xlabel("Diferencia de MAE en puntos (negativo = mejora el Transformer)")
-        ax.set_title(ttl)
-        ax.set_xlim(xmin_raw - 0.30 * span, xmax_raw + 0.30 * span)
+        ax.set_yticklabels(MASK_SCENARIOS, fontsize=8.8)
+        ax.set_xlabel("Δ MAE (negativo = mejora Fase 2)")
+        ax.set_title(ttl, fontsize=10.3)
+        ax.set_xlim(xmin_raw - 0.36 * span, xmax_raw + 0.36 * span)
 
     ax1.invert_yaxis()
 
-    g_sub = rep["paired_bootstrap"]["transformer_f1_vs_prorrateo_subescala"]["global_mae_30"]
-    g_lgb = rep["paired_bootstrap"]["transformer_f1_vs_lightgbm"]["global_mae_30"]
+    g_pro = rep["paired_bootstrap"][f"{champ}_vs_prorrateo_subescala"]["global_mae_30"]
+    g_lgb = rep["paired_bootstrap"][f"{champ}_vs_lightgbm"]["global_mae_30"]
+    g_mlp = rep["paired_bootstrap"][f"{champ}_vs_mlp_mascara"]["global_mae_30"]
     fig.suptitle(
         f"Bootstrap pareado (1 000 réplicas, IC 95 %, Holm-Bonferroni α=0,05) en {split_lbl}\n"
-        f"Global 30 celdas: {g_sub['diff_obs']:+.3f} [{g_sub['ci_low']:+.3f}, {g_sub['ci_high']:+.3f}] vs Prorrateo · "
-        f"{g_lgb['diff_obs']:+.3f} [{g_lgb['ci_low']:+.3f}, {g_lgb['ci_high']:+.3f}] vs LightGBM",
+        f"Global 30 celdas: {g_pro['diff_obs']:+.3f} vs Prorrateo · {g_lgb['diff_obs']:+.3f} vs LightGBM · {g_mlp['diff_obs']:+.3f} vs MLP",
         fontsize=11.4, fontweight="bold", y=1.02,
     )
     fig.tight_layout()
@@ -201,18 +198,20 @@ def generate_eval_figures(
     saved.append(p32)
 
     # ------------------------------------------------------------------
-    # FIGURA 33: Métricas co-primarias clínicas (todos los modelos competitivos)
+    # FIGURA 33: Métricas co-primarias clínicas (10 modelos competitivos)
     # ------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 5.4), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 5.8), sharey=True)
     m_specs = [
         ("prorrateo_subescala", "Prorrateo (subescala)", "#f59e0b"),
         ("prorrateo_global", "Prorrateo (global)", "#64748b"),
-        ("knn", "KNN k=30 (Parte 2)", "#14b8a6"),
-        ("mice", "MICE (Parte 2)", "#10b981"),
-        ("ridge", "MICE + Ridge (Parte 2)", "#8b5cf6"),
-        ("lightgbm", "MICE + LightGBM (Parte 2)", "#ea580c"),
-        ("transformer_f1_solo_dass", "Transformer solo-DASS", "#60a5fa"),
-        ("transformer_f1", "Transformer comité (5 sem.)", "#2563eb"),
+        ("knn", "KNN k=30 (P2)", "#14b8a6"),
+        ("mice", "MICE (P2)", "#10b981"),
+        ("ridge", "MICE + Ridge (P2)", "#8b5cf6"),
+        ("lightgbm", "MICE + LightGBM (P2)", "#ea580c"),
+        ("transformer_f1_solo_dass", "TF Fase 1 solo-DASS", "#93c5fd"),
+        ("mlp_mascara", "MLP máscara (5 sem., P4)", "#059669"),
+        ("transformer_f1", "TF Fase 1 (5 sem., P3)", "#3b82f6"),
+        ("transformer_f2", "TF Fase 2 (3 sem., P4)", "#1d4ed8"),
     ]
     m_specs = [ms for ms in m_specs if ms[0] in rep["models"]]
     m_keys = [ms[0] for ms in m_specs]
@@ -227,12 +226,12 @@ def generate_eval_figures(
     ]
     for idx_p, (ax, (mfield, ttl, xlab, is_pct)) in enumerate(zip(axes, metrics_panel)):
         vals = [rep["models"][k]["committee_summary"][mfield] for k in m_keys]
-        bars = ax.barh(y_m, vals, color=m_cols, height=0.62, edgecolor="white")
+        bars = ax.barh(y_m, vals, color=m_cols, height=0.64, edgecolor="white")
         ax.set_title(ttl, fontsize=10.2)
         ax.set_xlabel(xlab)
         if idx_p == 0:
             ax.set_yticks(y_m)
-            ax.set_yticklabels(m_lbls, fontsize=9.2)
+            ax.set_yticklabels(m_lbls, fontsize=8.9)
         if is_pct:
             ax.set_xlim(0, max(vals) * 1.24)
         elif mfield == "hr_pr_auc_30":
@@ -244,11 +243,11 @@ def generate_eval_figures(
         pad = 0.015 * (xmax - xmin)
         for b, v in zip(bars, vals):
             txt = f"{v:.1f}%" if is_pct else f"{v:.3f}"
-            ax.text(v + pad, b.get_y() + b.get_height() / 2, txt, va="center", ha="left", fontsize=8.6, fontweight="bold")
+            ax.text(v + pad, b.get_y() + b.get_height() / 2, txt, va="center", ha="left", fontsize=8.3, fontweight="bold")
     axes[0].invert_yaxis()
 
     fig.suptitle(
-        f"Métricas clínicas co-primarias en las 30 combinaciones activas ({split_lbl}; Moda y Mediana en tabla)",
+        f"Métricas clínicas co-primarias en las 30 combinaciones activas ({split_lbl}; Moda/Mediana en tabla)",
         fontsize=11.8, fontweight="bold", y=1.02,
     )
     fig.tight_layout()
@@ -265,10 +264,10 @@ def generate_eval_figures(
     x = np.arange(len(fam_names))
     comp_models = [
         ("prorrateo_subescala", "Prorrateo (subescala)", "#f59e0b"),
-        ("mice", "MICE (Parte 2)", "#10b981"),
-        ("ridge", "MICE + Ridge (Parte 2)", "#8b5cf6"),
-        ("lightgbm", "MICE + LightGBM (Parte 2)", "#ea580c"),
-        ("transformer_f1", "Transformer (comité)", "#2563eb"),
+        ("lightgbm", "MICE + LightGBM (P2)", "#ea580c"),
+        ("mlp_mascara", "MLP máscara (P4)", "#059669"),
+        ("transformer_f1", "TF Fase 1 (P3)", "#60a5fa"),
+        ("transformer_f2", "TF Fase 2 (P4)", "#1d4ed8"),
     ]
     comp_models = [cm for cm in comp_models if cm[0] in rep["models"]]
     n_cm = len(comp_models)
@@ -312,31 +311,21 @@ def generate_eval_figures(
     sg = rep["subgroups"]
     fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(15.8, 5.7), gridspec_kw={"width_ratios": [1.0, 1.08]})
 
-    # Izquierda: MAE por subgrupo demográfico (Prorrateo, LightGBM y Transformer)
     sg_labels, sg_tf, sg_lgb, sg_pro = [], [], [], []
-    has_lgb = False
     for grp_name, grp_dict in [("pais", sg["pais"]), ("genero", sg["genero"]), ("edad", sg["edad"])]:
         for lbl, st in grp_dict.items():
             sg_labels.append(f"{lbl} (n={st['n']})")
             sg_tf.append(st["mae_model"])
             sg_pro.append(st["mae_prorate"])
-            if "mae_lightgbm" in st:
-                has_lgb = True
-                sg_lgb.append(st["mae_lightgbm"])
+            sg_lgb.append(st["mae_lightgbm"])
 
     y_sg = np.arange(len(sg_labels))
-    if has_lgb:
-        h = 0.26
-        ax_l.barh(y_sg - h, sg_pro, height=h, color="#f59e0b", label="Prorrateo (subescala)")
-        ax_l.barh(y_sg, sg_lgb, height=h, color="#ea580c", label="MICE + LightGBM (Parte 2)")
-        ax_l.barh(y_sg + h, sg_tf, height=h, color="#2563eb", label="Transformer (comité)")
-        for i, (m_v, c_v, p_v) in enumerate(zip(sg_tf, sg_lgb, sg_pro)):
-            diff_c = m_v - c_v
-            ax_l.text(p_v + 0.06, i, f"{diff_c:+.2f} vs LGBM", va="center", fontsize=7.9, fontweight="bold", color="#0f766e")
-    else:
-        h = 0.36
-        ax_l.barh(y_sg - h / 2, sg_pro, height=h, color="#f59e0b", label="Prorrateo (subescala)")
-        ax_l.barh(y_sg + h / 2, sg_tf, height=h, color="#2563eb", label="Transformer (comité)")
+    h = 0.26
+    ax_l.barh(y_sg - h, sg_pro, height=h, color="#f59e0b", label="Prorrateo (subescala)")
+    ax_l.barh(y_sg, sg_lgb, height=h, color="#ea580c", label="MICE + LightGBM (P2)")
+    ax_l.barh(y_sg + h, sg_tf, height=h, color="#1d4ed8", label=f"{champ_lbl} (comité)")
+    for i, (m_v, c_v, p_v) in enumerate(zip(sg_tf, sg_lgb, sg_pro)):
+        ax_l.text(p_v + 0.06, i, f"{m_v - c_v:+.2f} vs LGBM", va="center", fontsize=7.8, fontweight="bold", color="#0f766e")
 
     ax_l.set_yticks(y_sg)
     ax_l.set_yticklabels(sg_labels, fontsize=8.6)
@@ -344,35 +333,22 @@ def generate_eval_figures(
     ax_l.set_xlabel("MAE medio (30 celdas activas)")
     ax_l.set_title("A. Desempeño consistente por país, género y edad")
     ax_l.set_xlim(0, max(sg_pro) * 1.38)
-    ax_l.legend(frameon=True, loc="upper center", bbox_to_anchor=(0.48, -0.14), ncol=3 if has_lgb else 2, fontsize=8.6)
+    ax_l.legend(frameon=True, loc="upper center", bbox_to_anchor=(0.48, -0.14), ncol=3, fontsize=8.5)
 
-    # Derecha: Sesgo firmado (predicho - real) por severidad real (Transformer vs LightGBM)
     sev_x = np.arange(len(SEVERITY_LABELS))
     b_par_tf = [sg["sesgo_por_severidad_parcial"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
     b_blk_tf = [sg["sesgo_por_severidad_bloque_completo"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
+    b_par_lg = [sg["sesgo_por_severidad_parcial_lightgbm"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
+    b_blk_lg = [sg["sesgo_por_severidad_bloque_completo_lightgbm"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
     ax_r.axhline(0.0, color="#111827", linestyle="--", linewidth=1.1)
 
-    if "sesgo_por_severidad_parcial_lightgbm" in sg:
-        b_par_lg = [sg["sesgo_por_severidad_parcial_lightgbm"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
-        b_blk_lg = [sg["sesgo_por_severidad_bloque_completo_lightgbm"][lbl]["bias_signed"] for lbl in SEVERITY_LABELS]
-        bw = 0.20
-        bars_all = [
-            ax_r.bar(sev_x - 1.5 * bw, b_par_lg, width=bw, color="#fdba74", label="LightGBM (parcial)"),
-            ax_r.bar(sev_x - 0.5 * bw, b_par_tf, width=bw, color="#2563eb", label="Transformer (parcial)"),
-            ax_r.bar(sev_x + 0.5 * bw, b_blk_lg, width=bw, color="#ea580c", label="LightGBM (sin subesc.)"),
-            ax_r.bar(sev_x + 1.5 * bw, b_blk_tf, width=bw, color="#dc2626", label="Transformer (sin subesc.)"),
-        ]
-        y_min = min(min(b_blk_tf), min(b_blk_lg)) - 1.2
-        y_max = max(max(b_blk_tf), max(b_blk_lg)) + 1.6
-    else:
-        bw = 0.36
-        bars_all = [
-            ax_r.bar(sev_x - bw / 2, b_par_tf, width=bw, color="#2563eb", label="Transformer (parcial)"),
-            ax_r.bar(sev_x + bw / 2, b_blk_tf, width=bw, color="#dc2626", label="Transformer (sin subesc.)"),
-        ]
-        y_min = min(b_blk_tf) - 1.2
-        y_max = max(b_blk_tf) + 1.5
-
+    bw = 0.20
+    bars_all = [
+        ax_r.bar(sev_x - 1.5 * bw, b_par_lg, width=bw, color="#fdba74", label="LightGBM (parcial)"),
+        ax_r.bar(sev_x - 0.5 * bw, b_par_tf, width=bw, color="#1d4ed8", label=f"{champ_lbl} (parcial)"),
+        ax_r.bar(sev_x + 0.5 * bw, b_blk_lg, width=bw, color="#ea580c", label="LightGBM (sin subesc.)"),
+        ax_r.bar(sev_x + 1.5 * bw, b_blk_tf, width=bw, color="#dc2626", label=f"{champ_lbl} (sin subesc.)"),
+    ]
     for bars in bars_all:
         for b in bars:
             v = b.get_height()
@@ -385,9 +361,9 @@ def generate_eval_figures(
     ax_r.set_xticks(sev_x)
     ax_r.set_xticklabels(["Normal", "Mild", "Moderate", "Severe", "Extremely\nSevere"], fontsize=9)
     ax_r.set_ylabel("Sesgo medio firmado: estimado − real (puntos)")
-    ax_r.set_title("B. Compresión hacia el centro compartida por LightGBM y Transformer")
-    ax_r.set_ylim(y_min, y_max)
-    ax_r.legend(frameon=True, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.6)
+    ax_r.set_title("B. Compresión hacia el centro compartida por LightGBM y Fase 2")
+    ax_r.set_ylim(min(min(b_blk_tf), min(b_blk_lg)) - 1.2, max(max(b_blk_tf), max(b_blk_lg)) + 1.6)
+    ax_r.legend(frameon=True, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.5)
 
     fig.suptitle(f"Equidad por subgrupos y límite clínico de compresión hacia el centro ({split_lbl})", fontsize=12, fontweight="bold", y=1.02)
     fig.tight_layout()
@@ -450,8 +426,15 @@ def generate_eval_figures(
     return saved
 
 
-if __name__ == "__main__":
-    paths = generate_eval_figures(split="val")
-    print(f"Generadas {len(paths)} figuras de Integrante 5 en {FIGURES_DIR}:")
+def main():
+    parser = argparse.ArgumentParser(description="Genera las figuras 31–36 del Integrante 5.")
+    parser.add_argument("--split", default="test", choices=["val", "test"], help="Resumen a graficar (por defecto: test).")
+    args = parser.parse_args()
+    paths = generate_eval_figures(split=args.split)
+    print(f"Generadas {len(paths)} figuras de Integrante 5 ({args.split}) en {FIGURES_DIR}:")
     for p in paths:
         print(" -", p.name)
+
+
+if __name__ == "__main__":
+    main()
