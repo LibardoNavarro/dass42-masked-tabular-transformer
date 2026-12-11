@@ -153,3 +153,39 @@ def attention_block_summary(att: np.ndarray, n_items: int = 42) -> Dict[str, flo
     if att.shape[1] > n_items:
         out["hacia_auxiliares_total"] = float(att[:n_items, n_items:].sum(axis=1).mean())
     return out
+
+
+def attention_block_matrix(att: np.ndarray, n_items: int = 42) -> np.ndarray:
+    """Atención media por ítem destino entre subescalas: matriz 3 × 3.
+
+    La fila es la subescala del ítem que consulta y la columna la del ítem
+    atendido (orden Depresión, Ansiedad, Estrés). Se excluye la diagonal del mapa
+    (la atención de un ítem a sí mismo).
+    """
+    a = np.array(att[:n_items, :n_items], dtype=float)
+    np.fill_diagonal(a, np.nan)
+    out = np.zeros((3, 3))
+    for i, rows in enumerate(SUBSCALE_INDEX):
+        for j, cols in enumerate(SUBSCALE_INDEX):
+            out[i, j] = np.nanmean(a[np.ix_(rows, cols)])
+    return out
+
+
+def epoch_noise_by_family(run_dir: Path, last_n: int = 25) -> Dict[str, float]:
+    """Desviación del MAE por familia entre las últimas `last_n` épocas de una corrida.
+
+    Mide cuánto cambia el error del puntaje de una época a la siguiente cuando el
+    entrenamiento ya está en su meseta: es el ruido que introduce la elección de
+    la época de parada, y sirve de vara para juzgar diferencias pequeñas.
+    """
+    import json
+
+    with open(Path(run_dir) / "history.jsonl", encoding="utf-8") as f:
+        hist = [json.loads(line) for line in f if line.strip()][-last_n:]
+    per_epoch = {fam: [] for fam in list(FAMILIES) + ["Todos"]}
+    for h in hist:
+        cells = {sc: [h["val_mae"][sc][k] for k in hidden_subscale_ids(sc)] for sc in MASK_SCENARIOS}
+        for fam, names in FAMILIES.items():
+            per_epoch[fam].append(np.mean([v for sc in names for v in cells[sc]]))
+        per_epoch["Todos"].append(np.mean([v for sc in MASK_SCENARIOS for v in cells[sc]]))
+    return {fam: float(np.std(v, ddof=1)) for fam, v in per_epoch.items()}

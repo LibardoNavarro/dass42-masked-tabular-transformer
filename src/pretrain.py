@@ -72,7 +72,7 @@ def sample_masks(
     Con `p_full_block == 0` es exactamente el muestreador del contrato del
     Integrante 1 con sus valores por defecto. Con `p_full_block > 0` (variante
     declarada) una fracción de las filas se reemplaza por una subescala oculta
-    completa, patrón que el muestreador original casi nunca produce.
+    completa, patrón que el muestreador original produce en cerca del 2 % de las filas.
     """
     mask = sample_training_masks(batch_size, rng=rng, qi_batch=qi_batch)
     if p_full_block > 0:
@@ -431,7 +431,10 @@ def run_pretraining(
         }
         save_predictions(run.preds_val, predicciones, feats_val["orig_row_id"])
         atomic_write_json(run.val_metrics, metrics)
-        save_last()
+        # `last.pt` no se vuelve a escribir aquí: el de la última época ya registra el fin del
+        # entrenamiento y conserva los pesos de esa época. (Hasta el commit 809c6d1 se reescribía
+        # tras recargar el mejor modelo, por lo que en las corridas guardadas hasta entonces
+        # `last.pt` de una corrida completa tiene los mismos pesos que `best.pt`.)
         write_status("completed")
         try:
             write_index(runs_root)      # el índice es derivado: un fallo aquí no invalida la corrida

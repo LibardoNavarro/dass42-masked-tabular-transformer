@@ -601,6 +601,74 @@ def plot_attention(att, out_path=None, n_items: int = 42, title: str = "Pesos de
 # Línea de comandos
 # --------------------------------------------------------------------------- #
 
+def plot_generalization_gap(rows: Sequence[Dict[str, Any]], out_path=None):
+    """Mismo modelo evaluado sobre filas de `train` y sobre `val` (entropía cruzada y MAE).
+
+    `rows` es una lista de diccionarios con `label`, `train_ce`, `train_ce_sd`,
+    `val_ce`, `train_mae`, `train_mae_sd` y `val_mae`. La barra de `train` es la
+    desviación entre subconjuntos disjuntos de `train` del tamaño de `val`.
+    """
+    plt = _plt()
+    x = np.arange(len(rows))
+    with plt.rc_context(_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.0))
+        for ax, key, title, ylabel in (
+            (axes[0], "ce", "Entropía cruzada en celdas ocultas", "Entropía cruzada (media de 12 escenarios)"),
+            (axes[1], "mae", "Error absoluto medio del puntaje", "MAE (puntos de la subescala)"),
+        ):
+            tr = [r[f"train_{key}"] for r in rows]
+            sd = [r.get(f"train_{key}_sd") or 0.0 for r in rows]
+            va = [r[f"val_{key}"] for r in rows]
+            ax.errorbar(x - 0.08, tr, yerr=sd, fmt="o", ms=6, color=COLOR_MODEL, capsize=3, lw=1.4,
+                        label="Filas de train (media ± desviación entre subconjuntos)")
+            ax.plot(x + 0.08, va, "s", ms=6, color=COLOR_PRORATE, label="Validación")
+            ax.set_xticks(x)
+            ax.set_xticklabels([r["label"] for r in rows])
+            ax.set_title(title)
+            ax.set_ylabel(ylabel)
+        handles, lbls = axes[0].get_legend_handles_labels()
+        fig.legend(handles, lbls, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.02))
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    _save(fig, out_path)
+    return fig
+
+
+def plot_data_learning_curve(points: Sequence[Dict[str, Any]], out_path=None, prorate_mae: Optional[float] = None):
+    """Curva de aprendizaje por tamaño del conjunto de entrenamiento.
+
+    `points` es una lista ordenada por `n` (filas de `train` usadas) con la media
+    y la desviación entre semillas de `train_ce`, `val_ce`, `train_mae` y `val_mae`
+    (claves `<nombre>` y `<nombre>_sd`).
+    """
+    plt = _plt()
+    n = [p["n"] for p in points]
+    with plt.rc_context(_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.0))
+        for ax, key, title, ylabel in (
+            (axes[0], "ce", "Entropía cruzada en celdas ocultas", "Entropía cruzada (media de 12 escenarios)"),
+            (axes[1], "mae", "Error absoluto medio del puntaje", "MAE (puntos de la subescala)"),
+        ):
+            for name, color, marker, lab in (("train", COLOR_MODEL, "o", "Filas de train usadas"),
+                                             ("val", COLOR_PRORATE, "s", "Validación")):
+                y = [p[f"{name}_{key}"] for p in points]
+                sd = [p.get(f"{name}_{key}_sd") or 0.0 for p in points]
+                ax.errorbar(n, y, yerr=sd, marker=marker, ms=5, lw=1.6, color=color, capsize=3, label=lab)
+            ax.set_xscale("log")
+            ax.set_xticks(n)
+            ax.set_xticklabels([f"{v:,}".replace(",", " ") for v in n])
+            ax.minorticks_off()
+            ax.set_xlabel("Filas de train usadas para entrenar (escala logarítmica)")
+            ax.set_title(title)
+            ax.set_ylabel(ylabel)
+        if prorate_mae is not None:
+            axes[1].axhline(prorate_mae, color=COLOR_GRAY, ls="--", lw=1.2, label="Prorrateo en validación")
+        handles, lbls = axes[1].get_legend_handles_labels()
+        fig.legend(handles, lbls, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02))
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    _save(fig, out_path)
+    return fig
+
+
 def _ensure_backend() -> None:
     """Usa `Agg` solo si no hay un backend interactivo disponible (ejecución sin pantalla)."""
     import os
