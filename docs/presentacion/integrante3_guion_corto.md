@@ -62,7 +62,7 @@ Versión corta del guion de la parte 3, para cuando el tiempo de exposición es 
 
 **Texto para decir:**
 
-> El entrenamiento usa las decisiones de la Sesión 1, fijadas de antemano: AdamW, dropout, máscaras nuevas en cada lote y parada temprana con paciencia de 12 épocas.
+> El entrenamiento usa decisiones estándar, fijadas antes de entrenar: AdamW, dropout, máscaras nuevas en cada lote y parada temprana con paciencia de 12 épocas.
 >
 > En la figura, la curva azul es entrenamiento y la naranja es validación. Bajan juntas y, después de la mejor época, que es el círculo, la validación no sube: no hay señal de sobreajuste.
 >
@@ -129,7 +129,7 @@ Con unos 3 minutos, se muestran solo las diapositivas 1, 4 y 6. Después del tex
 | Pregunta | Respuesta | Respaldo |
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
-| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT del curso. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
+| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
 | ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |

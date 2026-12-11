@@ -39,7 +39,7 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> Para que un Transformer lea una tabla, cada columna se convierte en una ficha, igual que cada parche de una imagen en el ViT de la Sesión 6.
+> Para que un Transformer lea una tabla, cada columna se convierte en una ficha, igual que cada parche de una imagen en el ViT.
 >
 > Son 59 fichas: las 42 preguntas del DASS, 10 preguntas de personalidad y 7 datos demográficos. Cada ficha es la suma de dos vectores aprendidos: uno indica qué pregunta es y el otro qué se respondió.
 >
@@ -57,21 +57,21 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> Las fichas pasan por un codificador con autoatención, la misma operación de la Sesión 5: cada ficha hace una consulta, la compara con las claves de las demás y combina sus valores según ese parecido. Así, una pregunta oculta puede consultar a las preguntas que sí se respondieron.
+> Las fichas pasan por un codificador con autoatención: cada ficha hace una consulta, la compara con las claves de las demás y combina sus valores según ese parecido. Así, una pregunta oculta puede consultar a las preguntas que sí se respondieron.
 >
 > El codificador es pequeño: tres capas y cuatro cabezas, con la normalización antes de la atención, como en el bloque del ViT.
 >
-> Lo que el curso no cubrió es cómo se entrena. Es un preentrenamiento por enmascaramiento, la misma idea con la que se entrena BERT en texto. En cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas. No hacen falta etiquetas externas: las propias respuestas son el objetivo. La pérdida es la entropía cruzada, calculada solo en las celdas ocultas.
+> Lo distinto es cómo se entrena. Es un preentrenamiento por enmascaramiento, la misma idea con la que se entrena BERT en texto. En cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas. No hacen falta etiquetas externas: las propias respuestas son el objetivo. La pérdida es la entropía cruzada, calculada solo en las celdas ocultas.
 
 ## Diapositiva 4. Cómo se entrenó (60 s)
 
 **Título en pantalla:** «Entrenamiento corto y estable»
 
-**Idea que debe quedar:** decisiones estándar del curso, fijadas antes de entrenar; entrenamiento corto y estable entre semillas.
+**Idea que debe quedar:** decisiones estándar, fijadas antes de entrenar; entrenamiento corto y estable entre semillas.
 
 **Texto para decir:**
 
-> El entrenamiento usa las decisiones de la Sesión 1, fijadas de antemano: AdamW, dropout, decaimiento de pesos y recorte de gradiente. En cada lote se sortean máscaras nuevas, lo que también regulariza. Y hay parada temprana: si la validación no mejora en 12 épocas, se detiene y se conserva el mejor modelo.
+> El entrenamiento usa decisiones estándar, fijadas antes de entrenar: AdamW, dropout, decaimiento de pesos y recorte de gradiente. En cada lote se sortean máscaras nuevas, lo que también regulariza. Y hay parada temprana: si la validación no mejora en 12 épocas, se detiene y se conserva el mejor modelo.
 >
 > En la figura, la curva azul es entrenamiento y la naranja es validación. Bajan juntas en las primeras diez épocas y después muy despacio. El círculo marca la mejor época y la franja gris son las 12 épocas de paciencia, que se descartan.
 >
@@ -145,11 +145,11 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> Para ver qué usa el modelo se miran los pesos de atención, como se hizo con el ViT en la Sesión 6. El mapa cruza las 42 preguntas con las 42 preguntas, ordenadas por subescala.
+> Para ver qué usa el modelo se miran los pesos de atención, como se hace con el ViT en imágenes. El mapa cruza las 42 preguntas con las 42 preguntas, ordenadas por subescala.
 >
 > Se ven tres bloques sobre la diagonal: en la primera capa, cada pregunta atiende entre tres y cuatro veces más a las preguntas de su propia subescala. Al modelo nunca se le indicó a qué subescala pertenece cada pregunta; esa estructura la aprendió de las respuestas.
 >
-> Con la advertencia del curso: mayor atención significa mayor peso en esa operación, no una prueba de importancia causal.
+> Con una advertencia: mayor atención significa mayor peso en esa operación, no una prueba de importancia causal.
 
 **Señalar:** los tres bloques oscuros sobre la diagonal (Depresión, Ansiedad, Estrés).
 
@@ -189,7 +189,7 @@ Las diapositivas 4, 5, 6 y 9 no se recortan. En las demás puede decirse solo es
 | Pregunta | Respuesta | Respaldo |
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
-| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT del curso. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
+| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
 | ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |
@@ -228,9 +228,9 @@ Orden de las diapositivas de respaldo, después de la separadora:
 
 ## Referencias para citar
 
-- Vaswani, A., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems, 30*. (Autoatención; Sesión 5 del curso.)
+- Vaswani, A., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems, 30*. (Autoatención.)
 - Devlin, J., Chang, M.-W., Lee, K., y Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. *Proceedings of NAACL-HLT 2019*. (Preentrenamiento por enmascaramiento.)
-- Dosovitskiy, A., et al. (2021). An image is worth 16x16 words: Transformers for image recognition at scale. *ICLR 2021*. (ViT; Sesión 6 del curso.)
+- Dosovitskiy, A., et al. (2021). An image is worth 16x16 words: Transformers for image recognition at scale. *ICLR 2021*. (ViT.)
 - Xiong, R., et al. (2020). On layer normalization in the Transformer architecture. *Proceedings of ICML 2020*. (*Pre-Norm* frente a *Post-Norm*.)
 - Lovibond, S. H., y Lovibond, P. F. (1995). *Manual for the Depression Anxiety Stress Scales* (2.ª ed.). Psychology Foundation of Australia. (Cuestionario DASS-42.)
 
