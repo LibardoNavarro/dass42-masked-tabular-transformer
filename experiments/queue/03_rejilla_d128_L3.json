@@ -1,0 +1,9 @@
+{
+  "stage": "rejilla",
+  "note": "Rejilla de capacidad.",
+  "config": {
+    "d_model": 128,
+    "n_layers": 3,
+    "seed": 42
+  }
+}

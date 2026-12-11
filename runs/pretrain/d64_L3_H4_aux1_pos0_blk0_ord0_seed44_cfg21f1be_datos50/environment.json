@@ -1,0 +1,12 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "numpy": "2.4.6",
+  "torch": "2.14.1+cu130",
+  "device": "cuda",
+  "cuda_available": true,
+  "cpu_count": 2,
+  "cuda_version": "13.0",
+  "gpu_name": "Tesla T4",
+  "gpu_memory_gb": 15.64
+}

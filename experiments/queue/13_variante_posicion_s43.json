@@ -1,0 +1,10 @@
+{
+  "stage": "variantes",
+  "note": "Variante declarada con posición Q#I de los ítems observados (experimento explícitamente declarado; regla 3 del contrato).",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 43,
+    "use_position": true
+  }
+}

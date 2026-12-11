@@ -1,0 +1,9 @@
+{
+  "stage": "semillas",
+  "note": "Misma configuración que la base con otra semilla, para medir la dispersión entre semillas.",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 43
+  }
+}

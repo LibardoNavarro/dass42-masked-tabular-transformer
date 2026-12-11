@@ -1,0 +1,11 @@
+{
+  "stage": "curva_datos",
+  "note": "Curva de aprendizaje por tamaño de datos: configuración base entrenada con las primeras 3022 filas de train (12.5 %; el orden de train está barajado). Validación completa.",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 42,
+    "limit_train": 3022,
+    "tag": "datos12"
+  }
+}

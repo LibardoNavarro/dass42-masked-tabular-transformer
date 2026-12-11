@@ -1,0 +1,45 @@
+{
+  "run_id": "d64_L3_H4_aux1_pos1_blk0_ord0_seed44",
+  "phase": "pretrain",
+  "fingerprint": "e2550ffa0416804e6732138ff0488693f6d14436a820ca34c75ca8319824c70a",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "n_heads": 4,
+    "ff_mult": 2,
+    "dropout": 0.1,
+    "use_aux": true,
+    "use_position": true,
+    "p_full_block": 0.0,
+    "ordinal_lambda": 0.0,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "max_epochs": 150,
+    "patience": 12,
+    "min_delta": 0.0001,
+    "grad_clip": 1.0,
+    "seed": 44,
+    "limit_train": 0,
+    "tag": ""
+  },
+  "model_config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "n_heads": 4,
+    "ff_mult": 2,
+    "dropout": 0.1,
+    "use_aux": true,
+    "use_position": true
+  },
+  "data_sha256": {
+    "dass42_splits.npz": "d8b503944a850a8ee9c5cec5cb18b55a2c6bca769161f09421558a01f8b3c7dd",
+    "eval_masks.npz": "3156599d7a9454b759919fd50466452747025c44e1e961a5908e9af7da497fb1",
+    "dataset_metadata.json": "3041f212d12fe27fc563c81d9bfb1cafde297a951c9870bd911d7d37c0c18019"
+  },
+  "code_commit": "664c354752d647ba112b8ec8377989623aabc7d9",
+  "created": "2026-12-11 01:37:23",
+  "n_parameters": 138088,
+  "n_train_rows": 24176,
+  "stopping_criterion": "CE en celdas ocultas, media de los 12 escenarios congelados de val"
+}
