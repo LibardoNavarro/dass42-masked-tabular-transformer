@@ -1,0 +1,8 @@
+{
+  "stage": "circuito",
+  "note": "Prueba corta de punta a punta del circuito de Colab (3 épocas). No es un resultado experimental.",
+  "config": {
+    "max_epochs": 3,
+    "tag": "circuito"
+  }
+}

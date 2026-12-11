@@ -70,3 +70,18 @@ Consulta [**README_INTEGRANTE_1.md**](README_INTEGRANTE_1.md) para ver los fragm
 | **Integrante 3** | Tabular Transformer y preentrenamiento autosupervisado (Fase 1) | Pendiente |
 | **Integrante 4** | Baseline MLP con máscara, ajuste Fase 2 y ablaciones (5 semillas) | Pendiente |
 | **Integrante 5** | Evaluación estadística (*bootstrap* 95%), mapas de atención y exposición | Pendiente |
+
+### Decisiones y pendientes por integrante (propuesta del Integrante 3)
+
+La siguiente tabla es una propuesta abierta a revisión del equipo, derivada de una revisión del repositorio. Recoge lo que cada integrante debe definir o resolver para que las comparaciones finales sean justas y reproducibles.
+
+| Integrante | Debe definir o resolver |
+|---|---|
+| **Integrante 1** | Si la posición `Q#I` de los ítems observados puede usarse como entrada (o, en su defecto, renombrar el escenario de abandono); una rejilla densa de máscaras para la curva de tolerancia; un redondeo único para severidad y riesgo alto; separar entradas y objetivos en los CSV; corregir las cifras de correlación de la propuesta; documentar el tratamiento de respuestas descuidadas |
+| **Integrante 2** | Prorrateo global además del prorrateo por subescala; un imputador multivariado fuerte; LightGBM entrenado con las mismas máscaras dinámicas; variantes con y sin TIPI y demografía; presupuesto de búsqueda de hiperparámetros |
+| **Integrante 3** | Interfaz del modelo; formato común de predicciones; variantes declaradas con posición y solo-DASS; checkpoints con el presupuesto de cómputo registrado |
+| **Integrante 4** | Adelantar el MLP a la semana 2; ablación con presupuesto de cómputo igualado; definir quién ensambla el comité de semillas |
+| **Integrante 5** | Evaluador único disponible desde la semana 2; *bootstrap* pareado; corrección por comparaciones múltiples; porcentaje de cambio de categoría como métrica co-primaria; definir quién ejecuta la evaluación única en `test` |
+| **Equipo** | Variables permitidas por modelo; criterio de selección en `val`; estructura de carpetas común |
+
+Los acuerdos de trabajo propuestos para el equipo están en [`docs/ACUERDOS_DE_EQUIPO.md`](docs/ACUERDOS_DE_EQUIPO.md).

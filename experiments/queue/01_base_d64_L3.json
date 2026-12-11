@@ -1,0 +1,9 @@
+{
+  "stage": "base",
+  "note": "Corrida base: muestreador del contrato, 59 fichas, semilla 42.",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 42
+  }
+}

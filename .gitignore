@@ -28,3 +28,10 @@ venv/
 .env
 .DS_Store
 Thumbs.db
+
+# Corridas de entrenamiento (Integrante 3): los checkpoints pequeños de `runs/` SÍ se versionan,
+# porque GitHub es el único almacén del proyecto y evitan reentrenar. Propuesta abierta a revisión.
+!/runs/**/*.pt
+/runs/**/.lock
+/runs/**/*.tmp
+/runs/**/*.tmp.npz
