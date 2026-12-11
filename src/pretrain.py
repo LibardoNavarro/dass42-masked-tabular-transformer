@@ -505,7 +505,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-delta", type=float, default=d.min_delta)
     p.add_argument("--grad-clip", type=float, default=d.grad_clip)
     p.add_argument("--seed", type=int, default=d.seed)
-    p.add_argument("--limit-train", type=int, default=d.limit_train, help="solo pruebas: primeras N filas de train")
+    p.add_argument("--limit-train", type=int, default=d.limit_train, help="primeras N filas de train (pruebas y curva de aprendizaje por tamaño de datos; el orden de train está barajado)")
     p.add_argument("--tag", type=str, default=d.tag)
     p.add_argument("--runs-root", type=Path, default=RUNS_ROOT)
     p.add_argument("--device", type=str, default=None)
