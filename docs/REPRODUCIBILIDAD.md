@@ -88,7 +88,7 @@ Opción B, desde la consola:
 jupyter execute notebooks/03_integrante3_transformer_preentrenamiento.ipynb --inplace
 ```
 
-Tarda unos 25 segundos en CPU. Al ejecutarse vuelve a escribir las figuras `figures/07_…` a `figures/13_…`.
+Tarda unos 35 segundos en CPU. Al ejecutarse vuelve a escribir las figuras `figures/07_…` a `figures/28_…`. Las figuras se dibujan con las funciones de `src/pretrain_plots.py`.
 
 Dos celdas del cuaderno hacen comprobaciones explícitas:
 

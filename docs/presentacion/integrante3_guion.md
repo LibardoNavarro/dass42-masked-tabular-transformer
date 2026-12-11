@@ -55,7 +55,7 @@ Duración sugerida: 7 a 8 minutos, 8 diapositivas. Si el tiempo es menor, las di
 
 **Mensaje:** el modelo mejora al prorrateo en todos los escenarios; la ventaja crece cuanto más falta, pero no alcanza el umbral clínico cuando falta una subescala entera.
 
-Figura: `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error absoluto medio en puntos, escala 0–42, media de 5 semillas):
+Figura: `figures/16_mae_por_familia.png` (barras por familia de escenarios, con la reducción en porcentaje sobre cada pareja). De respaldo (diapositiva 5b): `figures/15_mae_mapa_escenario_subescala.png`, con el detalle por escenario y subescala; el detalle con la dispersión entre semillas está en `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error absoluto medio en puntos, escala 0–42, media de 5 semillas):
 
 | Situación | Modelo | Prorrateo |
 |---|---|---|
@@ -90,6 +90,8 @@ Figuras: `figures/12_brecha_generalizacion.png` y `figures/13_curva_aprendizaje_
 
 **Mensaje:** la ventaja procede de cómo el modelo aprovecha los 42 ítems, no del tamaño del modelo ni de la información adicional.
 
+Figura: `figures/19_aporte_auxiliares.png` (prorrateo, modelo solo con los 42 ítems y modelo base, por familia). De respaldo (diapositiva 7b): `figures/20_variantes_diferencias.png`, con la diferencia de cada variante frente a la base y la franja de ruido de época.
+
 Comparaciones con 3 semillas cada una:
 
 - Viendo solo los 42 ítems, igual que el prorrateo, el modelo sigue ganando: 2,50 frente a 3,41 puntos de error medio. Conserva el 90 % de la ventaja: la mayor parte de la mejora no se debe a la información adicional.
@@ -104,7 +106,7 @@ Comparaciones con 3 semillas cada una:
 
 **Mensaje:** la atención es coherente con la estructura del cuestionario, pero no es una explicación causal.
 
-- Figuras: `figures/10_mapa_atencion_capa1.png` y `figures/11_mapa_atencion_capa3.png`.
+- Figuras: `figures/10_mapa_atencion_capa1.png` y `figures/11_mapa_atencion_capa3.png`. De respaldo (diapositiva 8b): `figures/25_sesgo_por_severidad.png`, para la pregunta sobre el límite principal; y `figures/27_atencion_por_capa.png`, con la preferencia por la propia subescala capa a capa.
 - En la primera capa, cada pregunta atiende entre 3,3 y 4,2 veces más a las de su propia subescala; los pesos más altos unen pares de preguntas de enunciado casi equivalente. En la última capa esa preferencia se atenúa (entre 1,1 y 1,5 veces), pero no desaparece.
 - **Advertencia que debe decirse literalmente:** mayor atención significa mayor peso en esa operación, no una prueba de importancia causal.
 

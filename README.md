@@ -57,7 +57,7 @@ $$\hat{S}_c = \sum_{j \in c \cap \text{obs}} q_j + \sum_{j \in c \cap \text{mask
 │   ├── 00_colab_ejecucion_manual.ipynb                       # (Int. 3) Ejecuta la cola de corridas en Google Colab
 │   ├── 01_integrante1_eda_limpieza_y_mascaramiento.ipynb
 │   └── 03_integrante3_transformer_preentrenamiento.ipynb     # (Int. 3) Resultados y análisis de la Fase 1; no entrena
-├── figures/                        # 01–06: EDA (Int. 1, 180 DPI) · 07–13: preentrenamiento (Int. 3)
+├── figures/                        # 01–06: EDA (Int. 1, 180 DPI) · 07–28: preentrenamiento (Int. 3)
 ├── docs/
 │   ├── ACUERDOS_DE_EQUIPO.md       # Acuerdos de trabajo propuestos para el equipo
 │   ├── REPRODUCIBILIDAD.md         # (Int. 3) Cómo verificar, regenerar resultados y reentrenar

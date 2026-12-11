@@ -61,15 +61,19 @@ Atención(Q, K, V) = softmax(QKᵀ / √d_k) · V
 
 ## 5. El modelo mejora al prorrateo en los 12 escenarios
 
-![w:760](../../figures/08_mae_por_escenario.png)
+![w:900](../../figures/16_mae_por_familia.png)
 
-| Error medio del puntaje (puntos) | Modelo | Prorrateo |
-|---|---|---|
-| Promedio de escenarios | 2,40 | 3,41 |
-| Falta el 75 % al azar | 2,90 a 3,15 | 4,0 a 4,8 |
-| Falta toda la subescala de Depresión | 5,6 | 10,5 |
+- Error medio: **2,40 frente a 3,41 puntos**, un 30 % menos (5 semillas)
+- Cuando falta una subescala entera el error baja a la mitad, pero queda en 4,4 puntos
+- Por debajo del umbral clínico de 2 puntos solo con omisión moderada
 
-Por debajo del umbral clínico de 2 puntos solo con omisión moderada.
+---
+
+## 5b. Respaldo: detalle por escenario y subescala
+
+![w:860](../../figures/15_mae_mapa_escenario_subescala.png)
+
+El modelo tiene menor error en las 30 combinaciones; la reducción va del 9 % al 58 % y crece con la información faltante.
 
 ---
 
@@ -94,13 +98,19 @@ Con la octava parte de los datos (3 022 personas) se conserva una reducción del
 
 ## 7. La mejora viene de los 42 ítems, no del tamaño ni de la información extra
 
-| Comparación (3 semillas) | Resultado |
-|---|---|
-| Solo los 42 ítems | 2,50 frente a 3,41: conserva el 90 % de la ventaja |
-| Modelo 4 veces mayor | Mismo error (2,40) |
-| Con posición de presentación | −0,045 puntos, solo en abandono |
-| Bloques completos / término ordinal | Sin mejora distinguible |
-| Género, lengua materna, edad | Reducción del 28 % al 30 % en todos los grupos |
+![w:780](../../figures/19_aporte_auxiliares.png)
+
+- Solo con los 42 ítems conserva el **90 % de la ventaja** (2,50 frente a 3,41)
+- Un modelo 4 veces mayor tiene el mismo error (2,40)
+- La posición de presentación solo ayuda en abandono (−0,045 puntos); las otras variantes no se distinguen del ruido
+
+---
+
+## 7b. Respaldo: variantes frente a la base
+
+![w:960](../../figures/20_variantes_diferencias.png)
+
+Solo la variante con posición sale de la franja de ruido, y solo en abandono. Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %.
 
 ---
 
@@ -112,3 +122,11 @@ Con la octava parte de los datos (3 022 personas) se conserva una reducción del
 - **Límite principal:** subestima los puntajes más altos (1,0 punto; 4,2 si falta la subescala)
 - Solo validación; máscaras simuladas; sin intervalos por persona
 - **Siguiente paso:** ajuste fino sobre el puntaje y ablación sin preentrenamiento
+
+---
+
+## 8b. Respaldo: sesgo por nivel de severidad
+
+![w:760](../../figures/25_sesgo_por_severidad.png)
+
+El modelo acerca sus estimaciones al centro de la escala: sobreestima los puntajes bajos y subestima los altos, sobre todo cuando falta la subescala completa.

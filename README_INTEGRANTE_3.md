@@ -23,7 +23,8 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `runs/INDEX.md` | Tabla generada con todas las corridas |
 | `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Cuaderno académico de la Fase 1: resultados, interpretación y límites. No reentrena: lee `runs/` |
 | `figures/07_…` a `figures/13_…` | Curvas de entrenamiento (una figura por semilla, `07_curvas_semilla_42` a `_46`, y la validación de las cinco semillas, `07_curvas_preentrenamiento`), MAE por escenario, dificultad por ítem, mapas de atención (primera y última capa), brecha de generalización y curva de aprendizaje por tamaño de datos |
-| `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (8 diapositivas) |
+| `figures/14_…` a `figures/28_…` | Máscaras de entrenamiento, mapa de error por escenario y subescala, error por familia, umbral clínico, capacidad, aporte de las variables auxiliares, variantes frente a la base (por familia y por escenario), antes y después de la mejor época, brecha según la capacidad, error por subgrupo, sesgo por severidad, dificultad frente a correlación entre ítems y atención por capa |
+| `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (8 diapositivas y 5 de respaldo) |
 | `docs/presentacion/integrante3_guion.md` | Guion de la parte 3: qué decir en cada diapositiva y preguntas probables |
 | `docs/REPRODUCIBILIDAD.md` | Guía para verificar, regenerar los resultados sin entrenar y reentrenar los modelos, con las órdenes de cada condición experimental |
 | `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
