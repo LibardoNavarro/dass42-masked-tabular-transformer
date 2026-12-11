@@ -16,7 +16,7 @@ style: |
 
 <!-- Versión corta de las diapositivas de la parte 5 (5 diapositivas principales y 4 de respaldo, unos 4 minutos).
      La versión completa está en integrante5_diapositivas.md. El texto que se dice está en integrante5_guion_corto.md.
-     Todas las cifras provienen de notebooks/05_integrante5_evaluacion_e_interpretacion.ipynb (conjunto val; test bloqueado hasta integrar Partes 2 y 4).
+     Todas las cifras provienen de notebooks/05_integrante5_evaluacion_e_interpretacion.ipynb (conjunto val; test bloqueado hasta integrar Parte 4).
      Sin números en los títulos ni en las páginas: las partes se unen después en una sola presentación.
      Las diapositivas de respaldo van al final y solo se muestran si hay preguntas. -->
 
@@ -26,37 +26,37 @@ style: |
 
 **Proyecto DASS-42 — Parte 5: comparación honesta y cierre metodológico**
 
-**Pregunta:** ¿cuántas preguntas extra tolera el modelo antes de 2 puntos de MAE, son reales las diferencias y qué muestra la atención?
+**Pregunta:** ¿cuántas preguntas extra tolera cada familia antes de 2 puntos de MAE, son reales las diferencias y qué muestra la atención?
 
-- **Entrada:** predicciones `.npz` y modelos en `runs/` (formato común)
+- **Entrada:** 6 baselines clásicos (Parte 2) y Transformer Fase 1 (Parte 3)
 - **Salida:** curva de tolerancia, bootstrap pareado (IC 95 %) y mapas de atención
-- **Referencia:** prorrateo subescala y global en `val` (cierre único en `test` pendiente)
+- **Referencia:** 10 modelos en `val` sobre 30 celdas activas (cierre único en `test` tras Parte 4)
 
 **Recorrido:** tolerancia a 2 pts → bootstrap pareado → métricas clínicas → límites y cierre
 
 ---
 
-## El comité Transformer tolera de 3 a 4 preguntas ocultas más antes de 2 pts
+## Pasar a modelos multivariados suma ~4 ítems; el Transformer lidera en abandono
 
-![w:770](../../figures/29_curva_tolerancia_2pts.png)
+![w:760](../../figures/31_curva_tolerancia_2pts.png)
 
-En `val` (`eval_masks_curve.npz`): **MCAR** cruza 2,0 pts en **22,6** vs **18,2** preguntas (+4,4); **abandono `Q#I`** en **19,3** vs **16,4** (+2,9).
-
----
-
-## Mejora estadísticamente real en los 12 escenarios (bootstrap + Holm)
-
-![w:940](../../figures/30_bootstrap_pareado_escenarios.png)
-
-Bootstrap pareado (1 000 réplicas, IC 95 %, `val`): **−1,022** `[−1,043, −1,003]` vs subescala y **−0,821** `[−0,854, −0,789]` vs global; **12/12 significativos** tras Holm-Bonferroni.
+En `val` (`eval_masks_curve.npz`): **MCAR** cruza 2 pts en **18,2** (prorrateo), **22,3** (`LightGBM`) y **22,6** (Transformer); **abandono `Q#I`** en **16,4 → 18,8 → 19,3**.
 
 ---
 
-## Reduce el cambio de categoría clínica y mantiene equidad por subgrupos
+## Mejora real en los 12 escenarios frente a prorrateo y frente a LightGBM
 
-![w:960](../../figures/31_metricas_clinicas_severidad.png)
+![w:940](../../figures/32_bootstrap_pareado_escenarios.png)
 
-Cambio de categoría baja de **33,4 %** a **26,6 %** (`−6,85 pp`), Macro-F1 sube a **0,683** y PR-AUC a **0,964**; mejora del **28 % al 32 %** por país, género y edad (`val`).
+Bootstrap pareado (1 000 réplicas, IC 95 %, Holm 12/12 en `val`): **−1,022** vs prorrateo y **−0,060** `[−0,066, −0,053]` vs `LightGBM` (hasta **−0,324** en `block_dep_100`).
+
+---
+
+## Menor cambio de categoría clínica y mejor desempeño en los 8 modelos
+
+![w:960](../../figures/33_metricas_clinicas_severidad.png)
+
+Cambio de categoría baja de **33,4 %** (prorrateo) a **27,1 %** (`LightGBM`) y **26,6 %** (Transformer); Macro-F1 sube a **0,683** y PR-AUC a **0,964** (`val`).
 
 ---
 
@@ -64,10 +64,10 @@ Cambio de categoría baja de **33,4 %** a **26,6 %** (`−6,85 pp`), Macro-F1 su
 
 ## Límites clínicos, atención y evaluación única final en prueba
 
-- **Sesgo hacia el centro:** en *Extremely Severe* subestima `−1,0` punto (parcial) y `−4,2` (sin subescala)
-- **Atención (5 semillas, Capa 1):** 62,5 % del peso va a ítems observados y 2,8×–4,9× más a la propia subescala (**no implica causalidad clínica**)
-- **Evaluación aún en `val`:** `test` permanece bloqueado (`allow_test=False`) hasta congelar **Parte 2** (Ridge, LightGBM) y **Parte 4** (MLP, Fase 2 y ablación)
-- **Siguiente paso:** registrar Partes 2 y 4 en `src/evaluate.py` y ejecutar una sola vez `--split test --allow-test`
+- **Costo vs beneficio:** en MCAR leve, `MICE + LightGBM` casi empata al Transformer (`−0,02` pts); la ventaja real surge en abandono severo (`−0,12`) y bloques (`−0,32`)
+- **Sesgo hacia el centro compartido:** sin subescala, *Extremely Severe* se subestima `−4,2` pts (Transformer) y `−4,6` (`LightGBM`)
+- **Atención (5 semillas, Capa 1):** 62,5 % del peso va a ítems observados y 2,8×–4,9× a la propia subescala (**no implica causalidad clínica**)
+- **Cierre pendiente (Parte 4):** registrar MLP, Fase 2 y ablación en `src/evaluate.py` y ejecutar una sola vez `--split test --allow-test`
 
 ---
 
@@ -81,7 +81,7 @@ Solo se muestran si hay preguntas.
 
 ## Respaldo: mapas de atención promedio en 5 semillas (`mcar_40`, `val`)
 
-![w:980](../../figures/34_atencion_5semillas_capas.png)
+![w:980](../../figures/36_atencion_5semillas_capas.png)
 
 En Capa 1 agrupa las tres subescalas sin etiquetas previas; en Capa 3 la atención se vuelve global (1,1×–1,4×). **Mayor atención no prueba causalidad.**
 
@@ -89,17 +89,17 @@ En Capa 1 agrupa las tres subescalas sin etiquetas previas; en Capa 3 la atenci�
 
 ## Respaldo: subgrupos demográficos y sesgo por severidad real (`val`)
 
-![w:940](../../figures/33_subgrupos_y_sesgo_clinico.png)
+![w:960](../../figures/35_subgrupos_y_sesgo_clinico.png)
 
-La reducción del MAE frente al prorrateo es estable (27,8 %–31,6 %) en país, género y edad; el principal límite es la compresión en los extremos clínicos.
+Mejora uniforme frente a prorrateo (**−28 % a −32 %**) y frente a `LightGBM` (**−0,05 a −0,08** pts) en país, género y edad; ambos comprimen los extremos clínicos.
 
 ---
 
 ## Respaldo: reconstrucción ítem a ítem en celdas ocultas (`val`)
 
-![w:980](../../figures/32_metricas_mecanisticas_qwk.png)
+![w:980](../../figures/34_metricas_mecanisticas_qwk.png)
 
-QWK de **0,66–0,68** en omisión parcial y **0,58** en subescala completa (prorrateo por subescala **0,10**, global **0,49**).
+QWK de **0,66–0,68** en omisión parcial y **0,58** en subescala completa (`LightGBM` **0,65–0,68** y **0,57**; prorrateo **0,10**).
 
 ---
 
@@ -108,6 +108,6 @@ QWK de **0,66–0,68** en omisión parcial y **0,58** en subescala completa (pro
 ## Respaldo: garantías del evaluador único (`src/evaluate.py`)
 
 - **Bloqueo de `test`:** cualquier llamada sobre `test` sin `allow_test=True` lanza `PermissionError`
-- **30 celdas activas:** excluye las 6 celdas triviales de `block_*_100`
+- **30 celdas activas:** excluye las 6 celdas triviales de `block_*_100` para los 10 modelos
 - **Regla única clínica:** usa `classify_predicted_scores` (`np.rint` en `[0, 42]`)
-- **Verificación automática:** 8 pruebas en `tests/verify_integrante5.py` y huellas SHA-256 intactas
+- **Verificación automática:** 9 pruebas en `tests/verify_integrante5.py` y huellas SHA-256 intactas

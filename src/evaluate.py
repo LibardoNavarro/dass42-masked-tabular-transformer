@@ -51,6 +51,7 @@ from .masking import (
     CURVE_MASKED_COUNTS,
     CURVE_SCENARIOS,
     MASK_SCENARIOS,
+    apply_mask_to_qa,
     load_curve_masks,
     load_eval_masks,
 )
@@ -59,10 +60,21 @@ from .pretrain_analysis import FAMILIES, global_prorate_scores, hidden_subscale_
 EVAL_DIR = PROJECT_ROOT / "runs" / "eval"
 CLINICAL_THRESHOLD = 2.0
 
-# Registro declarativo por defecto (Fase A: modelos disponibles en `main`).
-# Cuando Partes 2 y 4 congelen sus modelos en `val`, basta añadir sus entradas
-# con sus carpetas de `runs/` (formato común `.npz`) sin modificar la lógica.
+# Registro declarativo por defecto: incluye prorrateo, los 6 modelos clásicos de
+# Parte 2 (`src/models/baselines_clasicos.joblib`) y el Tabular Transformer Fase 1
+# de Parte 3. Cuando Parte 4 congele sus corridas en `val` (MLP, Fase 2 y ablación),
+# basta añadir sus entradas `npz_runs` aquí sin modificar la lógica de evaluación.
 DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
+    "moda": {
+        "label": "Moda (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "Moda",
+    },
+    "mediana": {
+        "label": "Mediana (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "Mediana",
+    },
     "prorrateo_subescala": {
         "label": "Prorrateo (subescala)",
         "kind": "prorate_subscale",
@@ -71,20 +83,40 @@ DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "label": "Prorrateo (global)",
         "kind": "prorate_global",
     },
-    "transformer_f1": {
-        "label": "Transformer Fase 1 (5 semillas)",
-        "kind": "npz_runs",
-        "run_dirs": [
-            f"runs/pretrain/d64_L3_H4_aux1_pos0_blk0_ord0_seed{s}"
-            for s in (42, 43, 44, 45, 46)
-        ],
+    "knn": {
+        "label": "KNN k=30 (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "KNN",
+    },
+    "mice": {
+        "label": "MICE BayesianRidge (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "MICE",
+    },
+    "ridge": {
+        "label": "MICE + Ridge (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "Ridge",
+    },
+    "lightgbm": {
+        "label": "MICE + LightGBM (Parte 2)",
+        "kind": "baselines_joblib",
+        "baseline_name": "LightGBM",
     },
     "transformer_f1_solo_dass": {
-        "label": "Transformer Fase 1 solo-DASS (3 semillas)",
+        "label": "Transformer Fase 1 solo-DASS (3 sem.)",
         "kind": "npz_runs",
         "run_dirs": [
             f"runs/pretrain/d64_L3_H4_aux0_pos0_blk0_ord0_seed{s}"
             for s in (42, 43, 44)
+        ],
+    },
+    "transformer_f1": {
+        "label": "Transformer Fase 1 (comité 5 sem.)",
+        "kind": "npz_runs",
+        "run_dirs": [
+            f"runs/pretrain/d64_L3_H4_aux1_pos0_blk0_ord0_seed{s}"
+            for s in (42, 43, 44, 45, 46)
         ],
     },
 }
@@ -214,6 +246,51 @@ def _global_prorate_expected_items(qa: np.ndarray, mask: np.ndarray) -> np.ndarr
     return np.where(mask, p_mean, qa.astype(np.float64))
 
 
+def _predict_classical_baselines_batch(
+    baseline_names: Sequence[str],
+    split_data: Dict[str, np.ndarray],
+    masks: Dict[str, np.ndarray],
+    scenarios: Sequence[str] = MASK_SCENARIOS,
+    bundle: Optional[Dict[str, Any]] = None,
+    batch_size: int = 512,
+) -> Dict[str, Dict[str, Any]]:
+    """Ejecuta en lote los modelos clásicos de Parte 2 evitando recalcular MICE auxiliar."""
+    from .baselines_clasicos import load_baselines, predict_baselines
+
+    if bundle is None:
+        bundle = load_baselines()
+    qa = split_data["qa"]
+    names = tuple(baseline_names)
+    per_model_scores: Dict[str, Dict[str, np.ndarray]] = {n: {} for n in names}
+    per_model_items: Dict[str, Dict[str, np.ndarray]] = {n: {} for n in names}
+
+    for sc in scenarios:
+        mask = masks[sc]
+        qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
+        preds = predict_baselines(
+            bundle=bundle,
+            qa_masked=qa_masked,
+            mask=mask,
+            aux=split_data,
+            models=names,
+            batch_size=batch_size,
+        )
+        for name in names:
+            eq = preds[name]["qa_pred"].astype(np.float64)
+            per_model_items[name][sc] = eq
+            per_model_scores[name][sc] = reconstruct_subscale_scores(qa, eq, mask)
+
+    return {
+        name: {
+            "per_seed_scores": [per_model_scores[name]],
+            "committee_scores": per_model_scores[name],
+            "committee_items": per_model_items[name],
+            "n_seeds": 1,
+        }
+        for name in names
+    }
+
+
 def load_model_scenario_predictions(
     model_spec: Dict[str, Any],
     split_data: Dict[str, np.ndarray],
@@ -222,6 +299,8 @@ def load_model_scenario_predictions(
     train_subscale_means: np.ndarray,
     train_item_means: np.ndarray,
     root: Path = PROJECT_ROOT,
+    baselines_cache: Optional[Dict[str, Dict[str, Any]]] = None,
+    baselines_bundle: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Carga predicciones de un modelo (o comité de semillas) en todos los escenarios.
 
@@ -244,6 +323,14 @@ def load_model_scenario_predictions(
         scores = {sc: global_prorate_scores(qa, masks[sc]) for sc in MASK_SCENARIOS}
         items = {sc: _global_prorate_expected_items(qa, masks[sc]) for sc in MASK_SCENARIOS}
         return {"per_seed_scores": [scores], "committee_scores": scores, "committee_items": items, "n_seeds": 1}
+
+    if kind == "baselines_joblib":
+        bname = model_spec["baseline_name"]
+        if baselines_cache is not None and bname in baselines_cache:
+            return baselines_cache[bname]
+        return _predict_classical_baselines_batch(
+            [bname], split_data, masks, scenarios=MASK_SCENARIOS, bundle=baselines_bundle
+        )[bname]
 
     if kind == "npz_runs":
         run_dirs = [root / d for d in model_spec["run_dirs"]]
@@ -414,13 +501,16 @@ def evaluate_tolerance_curve(
     train_subscale_means: np.ndarray,
     model_run_dirs: Sequence[Path],
     allow_test: bool = False,
+    baselines_bundle: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Evalúa la curva densa de tolerancia (4..36 ítems ocultos) sobre `eval_masks_curve.npz`.
 
-    Solo ejecuta inferencia (sin entrenar) usando `load_run_model` sobre GPU/CPU.
+    Incluye Prorrateo (subescala y global), MICE, Ridge y LightGBM (Parte 2) y
+    Transformer Fase 1 (comité y media ± DE de 5 semillas). Solo ejecuta inferencia.
     """
     assert_split_allowed(split_name, allow_test=allow_test)
     import torch
+    from .baselines_clasicos import load_baselines, predict_baselines
     from .features import build_features
     from .predict import features_to_device, load_run_model, predict_expected_items
 
@@ -429,11 +519,14 @@ def evaluate_tolerance_curve(
     qa = split_data["qa"]
     y_true = split_data["y_scores"].astype(np.float64)
 
+    if baselines_bundle is None:
+        baselines_bundle = load_baselines()
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    aux = features_to_device(feats, device)
+    _ = features_to_device(feats, device)
     models = [load_run_model(d, device=device)[0] for d in model_run_dirs]
 
-    # Precalcular predicciones de comité + por semilla en los 18 escenarios de la rejilla densa
+    # Precalcular predicciones de comité + por semilla + baselines clásicos en los 18 escenarios
     out: Dict[str, Any] = {
         "counts": list(CURVE_MASKED_COUNTS),
         "threshold": CLINICAL_THRESHOLD,
@@ -446,6 +539,9 @@ def evaluate_tolerance_curve(
     ]:
         pro_sub_curve = []
         pro_glb_curve = []
+        mice_curve = []
+        ridge_curve = []
+        lgbm_curve = []
         tf_comm_curve = []
         tf_seed_mean_curve = []
         tf_seed_sd_curve = []
@@ -459,6 +555,19 @@ def evaluate_tolerance_curve(
             pg = global_prorate_scores(qa, mask)
             pro_sub_curve.append(np.abs(ps - y_true).mean(axis=0).tolist())
             pro_glb_curve.append(np.abs(pg - y_true).mean(axis=0).tolist())
+
+            # Baselines multivariados clásicos de Parte 2 (MICE, Ridge, LightGBM)
+            qa_masked = apply_mask_to_qa(qa, mask, fill_value=np.nan)
+            b_preds = predict_baselines(
+                bundle=baselines_bundle,
+                qa_masked=qa_masked,
+                mask=mask,
+                aux=split_data,
+                models=("MICE", "Ridge", "LightGBM"),
+            )
+            for bname, lst in [("MICE", mice_curve), ("Ridge", ridge_curve), ("LightGBM", lgbm_curve)]:
+                b_sc = reconstruct_subscale_scores(qa, b_preds[bname]["qa_pred"].astype(np.float64), mask)
+                lst.append(np.abs(b_sc - y_true).mean(axis=0).tolist())
 
             # Transformer Fase 1 (5 semillas + comité)
             seed_eqs = []
@@ -478,19 +587,23 @@ def evaluate_tolerance_curve(
         def _pack(curve_mat):
             arr = np.array(curve_mat)  # (9, 3)
             mean_all = arr.mean(axis=1).tolist()
+            worst_all = arr.max(axis=1).tolist()
             crossings = {
                 SUBSCALE_NAMES[k]: _interpolate_crossing(CURVE_MASKED_COUNTS, arr[:, k].tolist())
                 for k in range(3)
             }
             crossings["promedio"] = _interpolate_crossing(CURVE_MASKED_COUNTS, mean_all)
+            crossings["peor_subescala"] = _interpolate_crossing(CURVE_MASKED_COUNTS, worst_all)
             max_discrete = {
                 SUBSCALE_NAMES[k]: max([0] + [m for m, v in zip(CURVE_MASKED_COUNTS, arr[:, k]) if v <= CLINICAL_THRESHOLD])
                 for k in range(3)
             }
             max_discrete["promedio"] = max([0] + [m for m, v in zip(CURVE_MASKED_COUNTS, mean_all) if v <= CLINICAL_THRESHOLD])
+            max_discrete["peor_subescala"] = max([0] + [m for m, v in zip(CURVE_MASKED_COUNTS, worst_all) if v <= CLINICAL_THRESHOLD])
             return {
                 "mae_by_subscale": curve_mat,
                 "mae_mean": mean_all,
+                "mae_worst_subscale": worst_all,
                 "crossing_2pts_interp": crossings,
                 "max_hidden_le_2pts_grid": max_discrete,
             }
@@ -498,6 +611,9 @@ def evaluate_tolerance_curve(
         out["methods"][family_key] = {
             "prorrateo_subescala": _pack(pro_sub_curve),
             "prorrateo_global": _pack(pro_glb_curve),
+            "mice": _pack(mice_curve),
+            "ridge": _pack(ridge_curve),
+            "lightgbm": _pack(lgbm_curve),
             "transformer_f1_comite": _pack(tf_comm_curve),
             "transformer_f1_media_semillas": {
                 **_pack(tf_seed_mean_curve),
@@ -511,6 +627,7 @@ def evaluate_subgroups(
     scores_model: Dict[str, np.ndarray],
     scores_prorate: Dict[str, np.ndarray],
     split_data: Dict[str, np.ndarray],
+    scores_classical: Optional[Dict[str, np.ndarray]] = None,
 ) -> Dict[str, Any]:
     """Desglose por país, género, grupo de edad y banda de severidad real (30 celdas)."""
     y_true = split_data["y_scores"].astype(np.float64)
@@ -520,22 +637,32 @@ def evaluate_subgroups(
     # Error medio por persona en las 30 celdas activas
     err_m = np.zeros(n, dtype=np.float64)
     err_p = np.zeros(n, dtype=np.float64)
+    err_c = np.zeros(n, dtype=np.float64) if scores_classical is not None else None
     for sc in MASK_SCENARIOS:
         for k in hidden_subscale_ids(sc):
             err_m += np.abs(scores_model[sc][:, k] - y_true[:, k])
             err_p += np.abs(scores_prorate[sc][:, k] - y_true[:, k])
+            if err_c is not None:
+                err_c += np.abs(scores_classical[sc][:, k] - y_true[:, k])
     err_m /= 30.0
     err_p /= 30.0
+    if err_c is not None:
+        err_c /= 30.0
 
     def _summarize(mask_idx: np.ndarray) -> Dict[str, float]:
         mm = float(err_m[mask_idx].mean())
         mp = float(err_p[mask_idx].mean())
-        return {
+        entry: Dict[str, float] = {
             "n": int(mask_idx.sum()),
             "mae_model": mm,
             "mae_prorate": mp,
             "reduction_pct": float(100.0 * (mp - mm) / mp) if mp > 0 else 0.0,
         }
+        if err_c is not None:
+            mc = float(err_c[mask_idx].mean())
+            entry["mae_lightgbm"] = mc
+            entry["reduction_vs_lightgbm_pct"] = float(100.0 * (mc - mm) / mc) if mc > 0 else 0.0
+        return entry
 
     country = split_data["country"]
     gender = split_data["demo_cat"][:, 0]
@@ -564,12 +691,12 @@ def evaluate_subgroups(
     partial_scs = [sc for sc in MASK_SCENARIOS if not sc.endswith("_100")]
     block_scs = ["block_dep_100", "block_anx_100", "block_str_100"]
 
-    def _bias_by_sev(sc_list: List[str]) -> Dict[str, Dict[str, float]]:
+    def _bias_by_sev(scores_dict: Dict[str, np.ndarray], sc_list: List[str]) -> Dict[str, Dict[str, float]]:
         by_lvl = {lvl: [] for lvl in range(5)}
         abs_lvl = {lvl: [] for lvl in range(5)}
         for sc in sc_list:
             for k in hidden_subscale_ids(sc):
-                diff = scores_model[sc][:, k] - y_true[:, k]
+                diff = scores_dict[sc][:, k] - y_true[:, k]
                 for lvl in range(5):
                     sel = sev_true[:, k] == lvl
                     if sel.any():
@@ -586,8 +713,11 @@ def evaluate_subgroups(
             }
         return res
 
-    subgroups["sesgo_por_severidad_parcial"] = _bias_by_sev(partial_scs)
-    subgroups["sesgo_por_severidad_bloque_completo"] = _bias_by_sev(block_scs)
+    subgroups["sesgo_por_severidad_parcial"] = _bias_by_sev(scores_model, partial_scs)
+    subgroups["sesgo_por_severidad_bloque_completo"] = _bias_by_sev(scores_model, block_scs)
+    if scores_classical is not None:
+        subgroups["sesgo_por_severidad_parcial_lightgbm"] = _bias_by_sev(scores_classical, partial_scs)
+        subgroups["sesgo_por_severidad_bloque_completo_lightgbm"] = _bias_by_sev(scores_classical, block_scs)
     return subgroups
 
 
@@ -768,12 +898,40 @@ def run_full_evaluation(
     train_subscale_means = tr["y_scores"].mean(axis=0).astype(np.float64)
     train_item_means = tr["qa"].mean(axis=0).astype(np.float64)
 
+    # Precalcular en lote todos los baselines clásicos solicitados (carga única del joblib)
+    baselines_bundle = None
+    baselines_cache: Dict[str, Dict[str, Any]] = {}
+    classical_names = [
+        spec["baseline_name"]
+        for spec in registry.values()
+        if spec.get("kind") == "baselines_joblib"
+    ]
+    if classical_names:
+        from .baselines_clasicos import load_baselines
+
+        baselines_bundle = load_baselines()
+        baselines_cache = _predict_classical_baselines_batch(
+            classical_names,
+            sp_data,
+            masks,
+            scenarios=MASK_SCENARIOS,
+            bundle=baselines_bundle,
+            batch_size=512,
+        )
+
     loaded: Dict[str, Dict[str, Any]] = {}
     models_report: Dict[str, Any] = {}
 
     for mkey, spec in registry.items():
         data = load_model_scenario_predictions(
-            spec, sp_data, masks, split, train_subscale_means, train_item_means
+            spec,
+            sp_data,
+            masks,
+            split,
+            train_subscale_means,
+            train_item_means,
+            baselines_cache=baselines_cache,
+            baselines_bundle=baselines_bundle,
         )
         loaded[mkey] = data
 
@@ -823,63 +981,76 @@ def run_full_evaluation(
             "scenarios": sc_details,
         }
 
-    # Bootstrap pareado + Holm-Bonferroni: Transformer Fase 1 (comité) vs Prorrateo subescala y global
+    # Bootstrap pareado + Holm-Bonferroni entre modelos clave (diferencia = A - B; < 0 favorece a A)
     comparisons: Dict[str, Any] = {}
-    if "transformer_f1" in loaded:
-        y_true = sp_data["y_scores"].astype(np.float64)
-        sev_true = sp_data["y_sev"]
-        tf_scores = loaded["transformer_f1"]["committee_scores"]
-        tf_agg = _aggregate_30_cells(tf_scores, sp_data)
+    comparison_pairs = [
+        ("transformer_f1", "prorrateo_subescala"),
+        ("transformer_f1", "prorrateo_global"),
+        ("transformer_f1", "mice"),
+        ("transformer_f1", "ridge"),
+        ("transformer_f1", "lightgbm"),
+        ("transformer_f1_solo_dass", "mice"),
+        ("lightgbm", "prorrateo_subescala"),
+    ]
+    y_true = sp_data["y_scores"].astype(np.float64)
+    sev_true = sp_data["y_sev"]
+    agg_cache: Dict[str, Dict[str, Any]] = {}
 
-        for ref_key in ("prorrateo_subescala", "prorrateo_global"):
-            if ref_key not in loaded:
-                continue
-            ref_scores = loaded[ref_key]["committee_scores"]
-            ref_agg = _aggregate_30_cells(ref_scores, sp_data)
+    for a_key, b_key in comparison_pairs:
+        if a_key not in loaded or b_key not in loaded:
+            continue
+        a_scores = loaded[a_key]["committee_scores"]
+        b_scores = loaded[b_key]["committee_scores"]
+        if a_key not in agg_cache:
+            agg_cache[a_key] = _aggregate_30_cells(a_scores, sp_data)
+        if b_key not in agg_cache:
+            agg_cache[b_key] = _aggregate_30_cells(b_scores, sp_data)
+        a_agg = agg_cache[a_key]
+        b_agg = agg_cache[b_key]
 
-            # Global (30 celdas)
-            g_mae = paired_bootstrap_diff(
-                tf_agg["per_person_mae_30"], ref_agg["per_person_mae_30"], n_resamples=n_bootstrap, seed=SEED
-            )
-            g_cat = paired_bootstrap_diff(
-                tf_agg["per_person_cat_30"], ref_agg["per_person_cat_30"], n_resamples=n_bootstrap, seed=SEED + 1
-            )
+        # Global (30 celdas)
+        g_mae = paired_bootstrap_diff(
+            a_agg["per_person_mae_30"], b_agg["per_person_mae_30"], n_resamples=n_bootstrap, seed=SEED
+        )
+        g_cat = paired_bootstrap_diff(
+            a_agg["per_person_cat_30"], b_agg["per_person_cat_30"], n_resamples=n_bootstrap, seed=SEED + 1
+        )
 
-            # Por escenario (12 comparaciones -> ajuste Holm-Bonferroni)
-            sc_boot_mae = {}
-            sc_boot_cat = {}
-            p_mae_list = []
-            p_cat_list = []
-            for idx_sc, sc in enumerate(MASK_SCENARIOS):
-                ks = hidden_subscale_ids(sc)
-                e_tf = np.abs(tf_scores[sc][:, ks] - y_true[:, ks]).mean(axis=1)
-                e_rf = np.abs(ref_scores[sc][:, ks] - y_true[:, ks]).mean(axis=1)
-                bm = paired_bootstrap_diff(e_tf, e_rf, n_resamples=n_bootstrap, seed=SEED + 100 + idx_sc)
-                sc_boot_mae[sc] = bm
-                p_mae_list.append(bm["p_value"])
+        # Por escenario (12 comparaciones -> ajuste Holm-Bonferroni)
+        sc_boot_mae = {}
+        sc_boot_cat = {}
+        p_mae_list = []
+        p_cat_list = []
+        for idx_sc, sc in enumerate(MASK_SCENARIOS):
+            ks = hidden_subscale_ids(sc)
+            e_a = np.abs(a_scores[sc][:, ks] - y_true[:, ks]).mean(axis=1)
+            e_b = np.abs(b_scores[sc][:, ks] - y_true[:, ks]).mean(axis=1)
+            bm = paired_bootstrap_diff(e_a, e_b, n_resamples=n_bootstrap, seed=SEED + 100 + idx_sc)
+            sc_boot_mae[sc] = bm
+            p_mae_list.append(bm["p_value"])
 
-                s_tf, _ = classify_predicted_scores(tf_scores[sc])
-                s_rf, _ = classify_predicted_scores(ref_scores[sc])
-                c_tf = 100.0 * (s_tf[:, ks] != sev_true[:, ks]).mean(axis=1)
-                c_rf = 100.0 * (s_rf[:, ks] != sev_true[:, ks]).mean(axis=1)
-                bc = paired_bootstrap_diff(c_tf, c_rf, n_resamples=n_bootstrap, seed=SEED + 200 + idx_sc)
-                sc_boot_cat[sc] = bc
-                p_cat_list.append(bc["p_value"])
+            s_a, _ = classify_predicted_scores(a_scores[sc])
+            s_b, _ = classify_predicted_scores(b_scores[sc])
+            c_a = 100.0 * (s_a[:, ks] != sev_true[:, ks]).mean(axis=1)
+            c_b = 100.0 * (s_b[:, ks] != sev_true[:, ks]).mean(axis=1)
+            bc = paired_bootstrap_diff(c_a, c_b, n_resamples=n_bootstrap, seed=SEED + 200 + idx_sc)
+            sc_boot_cat[sc] = bc
+            p_cat_list.append(bc["p_value"])
 
-            adj_mae, sig_mae = holm_bonferroni(p_mae_list)
-            adj_cat, sig_cat = holm_bonferroni(p_cat_list)
-            for sc, pa, sa, pc, sc_sig in zip(MASK_SCENARIOS, adj_mae, sig_mae, adj_cat, sig_cat):
-                sc_boot_mae[sc]["p_holm"] = pa
-                sc_boot_mae[sc]["significant_holm"] = sa
-                sc_boot_cat[sc]["p_holm"] = pc
-                sc_boot_cat[sc]["significant_holm"] = sc_sig
+        adj_mae, sig_mae = holm_bonferroni(p_mae_list)
+        adj_cat, sig_cat = holm_bonferroni(p_cat_list)
+        for sc, pa, sa, pc, sc_sig in zip(MASK_SCENARIOS, adj_mae, sig_mae, adj_cat, sig_cat):
+            sc_boot_mae[sc]["p_holm"] = pa
+            sc_boot_mae[sc]["significant_holm"] = sa
+            sc_boot_cat[sc]["p_holm"] = pc
+            sc_boot_cat[sc]["significant_holm"] = sc_sig
 
-            comparisons[f"transformer_f1_vs_{ref_key}"] = {
-                "global_mae_30": g_mae,
-                "global_cat_change_pct_30": g_cat,
-                "by_scenario_mae": sc_boot_mae,
-                "by_scenario_cat_change_pct": sc_boot_cat,
-            }
+        comparisons[f"{a_key}_vs_{b_key}"] = {
+            "global_mae_30": g_mae,
+            "global_cat_change_pct_30": g_cat,
+            "by_scenario_mae": sc_boot_mae,
+            "by_scenario_cat_change_pct": sc_boot_cat,
+        }
 
     # Subgrupos y sesgo por severidad
     subgroups = {}
@@ -888,6 +1059,7 @@ def run_full_evaluation(
             loaded["transformer_f1"]["committee_scores"],
             loaded["prorrateo_subescala"]["committee_scores"],
             sp_data,
+            scores_classical=loaded["lightgbm"]["committee_scores"] if "lightgbm" in loaded else None,
         )
 
     # Curva densa de tolerancia (4..36 ítems) y atención sobre 5 semillas
@@ -895,7 +1067,12 @@ def run_full_evaluation(
     tolerance_curve = None
     if include_curve and "transformer_f1" in registry:
         tolerance_curve = evaluate_tolerance_curve(
-            split, sp_data, train_subscale_means, tf_dirs, allow_test=allow_test
+            split,
+            sp_data,
+            train_subscale_means,
+            tf_dirs,
+            allow_test=allow_test,
+            baselines_bundle=baselines_bundle,
         )
 
     attention_summary = None
