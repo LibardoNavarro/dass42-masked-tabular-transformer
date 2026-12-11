@@ -20,6 +20,10 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `tests/verify_integrante3.py` | Pruebas automáticas (no-fuga, pérdida solo en ocultos, reanudación exacta, reutilización) |
 | `runs/pretrain/<run_id>/` | Una carpeta por corrida con configuración, historial, checkpoints, métricas y predicciones |
 | `runs/INDEX.md` | Tabla generada con todas las corridas |
+| `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Cuaderno académico de la Fase 1: resultados, interpretación y límites. No reentrena: lee `runs/` |
+| `figures/07_…` a `figures/11_…` | Curvas de entrenamiento, MAE por escenario, dificultad por ítem y mapas de atención (primera y última capa) |
+| `docs/GUION_EXPOSICION_INTEGRANTE_3.md` | Guion de la parte 3 de la exposición |
+| `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
 
 Verificación:
 
@@ -157,3 +161,45 @@ Cambiar una condición experimental cambia el `run_id`, de modo que es otra corr
 2. `data/processed/` solo se lee; no se regenera ni se modifica.
 3. `Q#E` y los metadatos (`country`, `screensize`, …) no se usan nunca. `Q#I` se usa para simular abandono en las máscaras de entrenamiento (como indica el contrato) y, como entrada, solo en la variante declarada con posición.
 4. Los resultados se informan con media y dispersión entre semillas, no con el mejor caso.
+
+## 7. Resultados de la Fase 1 y modelos entregados
+
+El análisis completo, con sus límites, está en `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` (no reentrena: lee `runs/`). Todas las cifras son de `val`; `test` no se ha usado. El guion de la exposición de esta parte está en `docs/GUION_EXPOSICION_INTEGRANTE_3.md`.
+
+**Configuración final:** `d_model = 64`, 3 capas, 4 cabezas, 59 fichas, sin posición, muestreador del contrato, entropía cruzada (135 336 parámetros). Se compararon cuatro tamaños con tres semillas cada uno; ninguno redujo el error del puntaje, y por la regla fijada de antemano se conserva el más pequeño.
+
+**Modelos preentrenados para la Fase 2** (cargar con `load_run_model`; no reentrenar):
+
+| Semilla | Corrida (`runs/pretrain/`) | Mejor época | Épocas | Pasos del optimizador | CE val |
+|---|---|---|---|---|---|
+| 42 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed42` | 63 | 75 | 7 125 | 0,9880 |
+| 43 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed43` | 60 | 72 | 6 840 | 0,9871 |
+| 44 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed44` | 63 | 75 | 7 125 | 0,9875 |
+| 45 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed45` | 36 | 48 | 4 560 | 0,9898 |
+| 46 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed46` | 90 | 102 | 9 690 | 0,9859 |
+
+El presupuesto exacto de cada corrida (épocas, pasos, muestras vistas y segundos) está en el campo `budget` de su `val_metrics.json`. Es el dato que necesita la ablación sin preentrenamiento para igualar el cómputo.
+
+**Error del puntaje en `val`** (MAE en puntos, escala 0–42; media de 5 semillas; solo subescalas con ítems ocultos):
+
+| Familia de escenarios | Modelo | Prorrateo |
+|---|---|---|
+| Omisión aleatoria (MCAR) | 1,94 | 2,51 |
+| Abandono | 2,53 | 3,18 |
+| Subescala completa | 4,44 | 9,19 |
+| Bloque mixto | 1,68 | 2,10 |
+| Todos | 2,40 | 3,41 |
+
+El error medio queda por debajo del umbral clínico de 2 puntos solo con omisión moderada. Con una subescala completa ausente está entre 3,7 y 5,6 puntos.
+
+**Variantes declaradas** (3 semillas cada una, frente a la base con las mismas semillas; ninguna reemplaza al modelo base):
+
+| Variante | `run_id` | Resultado |
+|---|---|---|
+| Solo-DASS | `d64_L3_H4_aux0_...` | Error medio 2,50 (base 2,40; prorrateo 3,41). La mayor parte de la ventaja no depende de TIPI ni de demografía |
+| Con posición `Q#I` | `d64_L3_H4_aux1_pos1_...` | Mejora solo en abandono (−0,045 puntos). Queda a decisión del equipo si se permite usar `Q#I` |
+| Con bloques completos (10 %) | `..._blk10_...` | −0,036 puntos en subescala completa, del orden del ruido entre semillas |
+| Con término ordinal (λ = 0,5) | `..._ord0p5_...` | Sin cambio en el error del puntaje |
+
+**Trazabilidad.** Las 27 corridas (26 del estudio y una de prueba del circuito) están en `runs/pretrain/` y resumidas en `runs/INDEX.md`. Dos corridas se interrumpieron por la pérdida del entorno de Colab y se reanudaron desde su último punto de control. En 19 corridas el campo `code_commit` quedó como "desconocido" porque la copia enviada a Colab no incluía el historial de git; se corrigió durante la campaña. El modelo, la pérdida, el muestreador y el bucle de optimización no cambiaron entre corridas.
+

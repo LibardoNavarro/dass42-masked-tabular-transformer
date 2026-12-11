@@ -67,7 +67,7 @@ Consulta [**README_INTEGRANTE_1.md**](README_INTEGRANTE_1.md) para ver los fragm
 |---|---|---|
 | **Integrante 1** | Datos, limpieza, EDA, partición sin fuga y motor de enmascaramiento | Completado y verificado |
 | **Integrante 2** | Líneas base clínicas (Prorrateo) y ML clásico (Ridge, LightGBM) | Pendiente |
-| **Integrante 3** | Tabular Transformer y preentrenamiento autosupervisado (Fase 1) | Pendiente |
+| **Integrante 3** | Tabular Transformer y preentrenamiento autosupervisado (Fase 1) | Entregado en la rama de trabajo, pendiente de revisión del equipo (ver `README_INTEGRANTE_3.md`) |
 | **Integrante 4** | Baseline MLP con máscara, ajuste Fase 2 y ablaciones (5 semillas) | Pendiente |
 | **Integrante 5** | Evaluación estadística (*bootstrap* 95%), mapas de atención y exposición | Pendiente |
 
