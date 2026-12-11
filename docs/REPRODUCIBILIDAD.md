@@ -15,12 +15,14 @@ El repositorio contiene todo lo necesario; no hay que descargar nada más.
 | Datos procesados y máscaras de evaluación | `data/processed/` | Entrada de todos los modelos. No se modifican |
 | Código del modelo y del entrenamiento | `src/models/tabular_transformer.py`, `src/pretrain.py` | Reentrenar |
 | Configuración de cada corrida | `runs/pretrain/<corrida>/config.json` | Saber con qué valores se entrenó |
-| Pesos entrenados de las 35 corridas | `runs/pretrain/<corrida>/checkpoints/best.pt` | Evaluar sin entrenar |
+| Pesos entrenados de las 35 corridas del estudio | `runs/pretrain/<corrida>/checkpoints/best.pt` | Evaluar sin entrenar |
 | Historial por época y métricas | `runs/pretrain/<corrida>/history.jsonl`, `val_metrics.json` | Curvas y tablas |
 | Predicciones sobre `val` | `runs/pretrain/<corrida>/preds_val.npz` | Análisis por persona |
 | Versiones de las bibliotecas de cada corrida | `runs/pretrain/<corrida>/environment.json` | Reconstruir el entorno |
 | Lista declarada de corridas | `experiments/queue/*.json` | Repetir toda la campaña |
 | Cuaderno de resultados | `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Tablas, figuras y análisis |
+
+En `runs/pretrain/` hay además una carpeta terminada en `_circuito`: es la corrida corta, de 3 épocas, con la que se probó el circuito de Colab. No se usa en ningún análisis.
 
 Hay tres niveles de reproducción, de menor a mayor costo:
 
@@ -186,7 +188,7 @@ La lista completa de opciones se obtiene con `python3 -m src.pretrain --help`.
 
 ### 5.4 Toda la campaña
 
-Las corridas están declaradas una por una en `experiments/queue/`. Para ver la lista y su estado sin ejecutar nada:
+Las corridas están declaradas una por una en `experiments/queue/`: las 35 del estudio y la corrida corta de prueba del circuito. Para ver la lista y su estado sin ejecutar nada:
 
 ```bash
 python3 -m src.run_queue --list
@@ -202,12 +204,14 @@ Con `--stage base`, `--stage rejilla` u otra etapa se ejecuta solo una parte. Si
 
 ### 5.5 Cuánto tarda
 
-| Dónde | Tiempo medido |
+| Dónde | Tiempo |
 |---|---|
-| GPU L4 (Colab), una corrida base a la vez | 97 a 206 segundos por corrida (48 a 102 épocas) |
-| GPU L4, las 26 corridas con todo `train` | 114 minutos de entrenamiento en total |
-| GPU T4, las 9 corridas con una fracción de `train` | 32,5 minutos en total |
-| CPU de 4 núcleos | Unos 30 segundos por época con todo `train` (medido en una sola época) |
+| GPU L4 (Colab), una corrida base a la vez | 147 a 313 segundos por corrida (48 a 102 épocas), contando la validación de cada época; 97 a 206 segundos solo de entrenamiento |
+| GPU L4, las 26 corridas con todo `train` | 182 minutos en total; 114 minutos solo de entrenamiento |
+| GPU T4, las 9 corridas con una fracción de `train` | 83 minutos en total; 32,5 minutos solo de entrenamiento |
+| CPU de 4 núcleos | Unos 30 segundos por época con todo `train`, contando la validación (medido en una sola época) |
+
+Los tiempos de GPU proceden del historial de las corridas guardadas (`history.jsonl`, campos `seconds_train` y `seconds_eval`). El campo `train_seconds` de cada corrida y la columna "segundos" del cuaderno cuentan solo el entrenamiento. Parte de las corridas se ejecutó en grupos de tres sobre la misma GPU, lo que alarga cada una.
 
 En CPU, una corrida base de 75 épocas tardaría del orden de 40 minutos. Es una estimación a partir de una época; no se ejecutó una corrida completa en CPU.
 
@@ -238,7 +242,7 @@ Cada corrida guarda una huella calculada con su configuración completa, las hue
 
 Cada corrida intenta guardar además el identificador de la versión del código (`code_commit` en `config.json`). Ese campo no sirve para recuperar el código exacto de las corridas entregadas:
 
-- en 19 corridas vale `desconocido`, porque la copia del código enviada a Colab no incluía el historial de git;
+- en 19 de las 35 corridas del estudio (y en la de prueba del circuito) vale `desconocido`, porque la copia del código enviada a Colab no incluía el historial de git;
 - en las otras 16 contiene identificadores del historial de trabajo anterior a la publicación del repositorio, que no existen en el historial publicado.
 
 La garantía de que las corridas son comparables y de que el código publicado las reproduce está en las comprobaciones de los niveles 1 y 2, no en ese campo.

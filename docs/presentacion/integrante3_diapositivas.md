@@ -46,7 +46,7 @@ Atención(Q, K, V) = softmax(QKᵀ / √d_k) · V
 
 - AdamW, tasa 5·10⁻⁴, *dropout* 0,1, decaimiento de pesos, recorte de gradiente
 - Máscaras nuevas en cada lote; parada temprana (paciencia 12) sobre `val`
-- 5 semillas: entropía cruzada 0,9877 ± 0,0014 · 135 336 parámetros · 97 a 206 s por modelo
+- 5 semillas: entropía cruzada 0,9877 ± 0,0014 · 135 336 parámetros · 2,5 a 5 min por modelo en una GPU L4
 
 ---
 

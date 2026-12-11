@@ -46,7 +46,7 @@ Duración sugerida: 7 a 8 minutos, 8 diapositivas. Si el tiempo es menor, las di
 - Parada temprana con paciencia de 12 épocas y un máximo de 150. Criterio fijado de antemano: entropía cruzada en celdas ocultas sobre las 12 máscaras congeladas de validación.
 - Curvas (figura, semilla 42): la pérdida de entrenamiento y la de validación bajan juntas en las diez primeras épocas y después muy despacio. El círculo marca la mejor época (la 63) y la franja gris, las 12 épocas de paciencia que se descartan. La mejor época está entre la 36 y la 90 según la semilla, lejos del máximo.
 - Cinco semillas: entropía cruzada 0,9877 ± 0,0014. El modelo acierta la respuesta exacta en el 56 % de las celdas ocultas (hay cuatro opciones de respuesta).
-- Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab.
+- Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 147 y 313 segundos (de 2,5 a 5 minutos) en una GPU L4 de Colab, contando la validación de cada época; solo el entrenamiento, entre 97 y 206 segundos.
 - Figura: `figures/07_curvas_semilla_42.png`. De respaldo (diapositiva 4b): `figures/07_curvas_preentrenamiento.png`, con la validación de las cinco semillas superpuestas; todas recorren la misma trayectoria y difieren en cuándo se detuvo cada una. El cuaderno tiene además una figura por semilla (`figures/07_curvas_semilla_43.png` a `_46.png`).
 
 **Conexión con el curso:** AdamW, regularización, parada temprana y uso de varias semillas (Sesión 1).
@@ -129,7 +129,7 @@ Comparaciones con 3 semillas cada una:
 | ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. |
 | ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. |
 | ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. |
-| ¿Cuánto costó entrenar? | Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab. Las 26 corridas del estudio suman 114 minutos de entrenamiento; las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4. |
+| ¿Cuánto costó entrenar? | Cada modelo base tardó entre 2,5 y 5 minutos en una GPU L4 de Colab, contando la validación de cada época. Las 26 corridas del estudio suman 114 minutos de entrenamiento (182 con la validación); las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4 (83 con la validación). |
 | ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. |
 | ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. |
 | ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. |
