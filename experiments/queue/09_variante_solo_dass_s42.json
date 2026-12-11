@@ -1,0 +1,10 @@
+{
+  "stage": "variantes",
+  "note": "Variante declarada solo-DASS: el modelo ve únicamente los 42 ítems (misma información que el prorrateo).",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 42,
+    "use_aux": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "stage": "variantes",
+  "note": "Variante declarada con término ordinal lambda = 0.5 (valor único fijado de antemano).",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 43,
+    "ordinal_lambda": 0.5
+  }
+}

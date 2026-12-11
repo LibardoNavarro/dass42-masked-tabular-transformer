@@ -1,0 +1,77 @@
+2026-12-10 23:40:57,968 | Inicio desde cero en cuda
+2026-12-10 23:41:01,093 | Época 1/150 | pérdida 1.1912 | val CE 1.0882 | val MAE 2.442 | tiempo 3.1s | mejor
+2026-12-10 23:41:04,181 | Época 2/150 | pérdida 1.0599 | val CE 1.0413 | val MAE 2.194 | tiempo 3.0s | mejor
+2026-12-10 23:41:07,304 | Época 3/150 | pérdida 1.0249 | val CE 1.0256 | val MAE 2.121 | tiempo 3.1s | mejor
+2026-12-10 23:41:10,445 | Época 4/150 | pérdida 1.0106 | val CE 1.0158 | val MAE 2.082 | tiempo 3.1s | mejor
+2026-12-10 23:41:13,577 | Época 5/150 | pérdida 1.0021 | val CE 1.0130 | val MAE 2.051 | tiempo 3.1s | mejor
+2026-12-10 23:41:16,664 | Época 6/150 | pérdida 0.9967 | val CE 1.0098 | val MAE 2.038 | tiempo 3.0s | mejor
+2026-12-10 23:41:19,760 | Época 7/150 | pérdida 0.9953 | val CE 1.0073 | val MAE 2.050 | tiempo 3.1s | mejor
+2026-12-10 23:41:22,901 | Época 8/150 | pérdida 0.9913 | val CE 1.0051 | val MAE 2.037 | tiempo 3.1s | mejor
+2026-12-10 23:41:26,012 | Época 9/150 | pérdida 0.9894 | val CE 1.0052 | val MAE 2.067 | tiempo 3.1s
+2026-12-10 23:41:29,117 | Época 10/150 | pérdida 0.9882 | val CE 1.0035 | val MAE 2.036 | tiempo 3.1s | mejor
+2026-12-10 23:41:32,227 | Época 11/150 | pérdida 0.9864 | val CE 0.9989 | val MAE 2.030 | tiempo 3.1s | mejor
+2026-12-10 23:41:35,346 | Época 12/150 | pérdida 0.9832 | val CE 0.9991 | val MAE 2.020 | tiempo 3.1s
+2026-12-10 23:41:38,459 | Época 13/150 | pérdida 0.9838 | val CE 0.9981 | val MAE 2.029 | tiempo 3.1s | mejor
+2026-12-10 23:41:41,571 | Época 14/150 | pérdida 0.9835 | val CE 0.9992 | val MAE 2.019 | tiempo 3.1s
+2026-12-10 23:41:44,686 | Época 15/150 | pérdida 0.9843 | val CE 0.9967 | val MAE 2.027 | tiempo 3.1s | mejor
+2026-12-10 23:41:47,810 | Época 16/150 | pérdida 0.9812 | val CE 0.9978 | val MAE 2.030 | tiempo 3.1s
+2026-12-10 23:41:50,923 | Época 17/150 | pérdida 0.9812 | val CE 0.9978 | val MAE 2.022 | tiempo 3.1s
+2026-12-10 23:41:54,060 | Época 18/150 | pérdida 0.9802 | val CE 0.9961 | val MAE 2.017 | tiempo 3.1s | mejor
+2026-12-10 23:41:57,157 | Época 19/150 | pérdida 0.9779 | val CE 0.9975 | val MAE 2.018 | tiempo 3.1s
+2026-12-10 23:42:00,274 | Época 20/150 | pérdida 0.9786 | val CE 0.9958 | val MAE 2.011 | tiempo 3.1s | mejor
+2026-12-10 23:42:03,404 | Época 21/150 | pérdida 0.9776 | val CE 0.9940 | val MAE 2.008 | tiempo 3.1s | mejor
+2026-12-10 23:42:06,539 | Época 22/150 | pérdida 0.9808 | val CE 0.9933 | val MAE 2.006 | tiempo 3.1s | mejor
+2026-12-10 23:42:09,649 | Época 23/150 | pérdida 0.9780 | val CE 0.9950 | val MAE 2.009 | tiempo 3.1s
+2026-12-10 23:42:12,771 | Época 24/150 | pérdida 0.9756 | val CE 0.9932 | val MAE 2.007 | tiempo 3.1s
+2026-12-10 23:42:15,874 | Época 25/150 | pérdida 0.9774 | val CE 0.9957 | val MAE 2.019 | tiempo 3.1s
+2026-12-10 23:42:19,004 | Época 26/150 | pérdida 0.9777 | val CE 0.9924 | val MAE 2.004 | tiempo 3.1s | mejor
+2026-12-10 23:42:22,103 | Época 27/150 | pérdida 0.9757 | val CE 0.9924 | val MAE 2.014 | tiempo 3.1s
+2026-12-10 23:42:25,178 | Época 28/150 | pérdida 0.9752 | val CE 0.9946 | val MAE 2.015 | tiempo 3.0s
+2026-12-10 23:42:28,268 | Época 29/150 | pérdida 0.9753 | val CE 0.9962 | val MAE 2.013 | tiempo 3.1s
+2026-12-10 23:42:31,388 | Época 30/150 | pérdida 0.9740 | val CE 0.9916 | val MAE 2.014 | tiempo 3.1s | mejor
+2026-12-10 23:42:34,463 | Época 31/150 | pérdida 0.9737 | val CE 0.9936 | val MAE 2.022 | tiempo 3.0s
+2026-12-10 23:42:37,553 | Época 32/150 | pérdida 0.9736 | val CE 0.9923 | val MAE 2.005 | tiempo 3.1s
+2026-12-10 23:42:40,633 | Época 33/150 | pérdida 0.9734 | val CE 0.9905 | val MAE 2.000 | tiempo 3.0s | mejor
+2026-12-10 23:42:43,755 | Época 34/150 | pérdida 0.9737 | val CE 0.9912 | val MAE 2.002 | tiempo 3.1s
+2026-12-10 23:42:46,841 | Época 35/150 | pérdida 0.9737 | val CE 0.9917 | val MAE 2.009 | tiempo 3.0s
+2026-12-10 23:42:49,917 | Época 36/150 | pérdida 0.9718 | val CE 0.9912 | val MAE 2.004 | tiempo 3.0s
+2026-12-10 23:42:52,990 | Época 37/150 | pérdida 0.9741 | val CE 0.9909 | val MAE 2.002 | tiempo 3.0s
+2026-12-10 23:42:56,142 | Época 38/150 | pérdida 0.9730 | val CE 0.9912 | val MAE 2.008 | tiempo 3.1s
+2026-12-10 23:42:59,226 | Época 39/150 | pérdida 0.9734 | val CE 0.9908 | val MAE 2.010 | tiempo 3.0s
+2026-12-10 23:43:02,349 | Época 40/150 | pérdida 0.9730 | val CE 0.9901 | val MAE 1.994 | tiempo 3.1s | mejor
+2026-12-10 23:43:05,472 | Época 41/150 | pérdida 0.9710 | val CE 0.9902 | val MAE 2.000 | tiempo 3.1s
+2026-12-10 23:43:08,623 | Época 42/150 | pérdida 0.9732 | val CE 0.9907 | val MAE 2.005 | tiempo 3.1s
+2026-12-10 23:43:11,725 | Época 43/150 | pérdida 0.9714 | val CE 0.9902 | val MAE 2.001 | tiempo 3.1s
+2026-12-10 23:43:14,818 | Época 44/150 | pérdida 0.9706 | val CE 0.9905 | val MAE 2.005 | tiempo 3.1s
+2026-12-10 23:43:17,933 | Época 45/150 | pérdida 0.9698 | val CE 0.9917 | val MAE 2.000 | tiempo 3.1s
+2026-12-10 23:43:21,064 | Época 46/150 | pérdida 0.9691 | val CE 0.9891 | val MAE 2.005 | tiempo 3.1s | mejor
+2026-12-10 23:43:24,145 | Época 47/150 | pérdida 0.9694 | val CE 0.9901 | val MAE 2.010 | tiempo 3.0s
+2026-12-10 23:43:27,220 | Época 48/150 | pérdida 0.9706 | val CE 0.9941 | val MAE 1.999 | tiempo 3.0s
+2026-12-10 23:43:30,316 | Época 49/150 | pérdida 0.9698 | val CE 0.9895 | val MAE 2.001 | tiempo 3.1s
+2026-12-10 23:43:33,408 | Época 50/150 | pérdida 0.9691 | val CE 0.9915 | val MAE 2.011 | tiempo 3.1s
+2026-12-10 23:43:36,479 | Época 51/150 | pérdida 0.9719 | val CE 0.9896 | val MAE 2.007 | tiempo 3.0s
+2026-12-10 23:43:39,543 | Época 52/150 | pérdida 0.9709 | val CE 0.9893 | val MAE 2.008 | tiempo 3.0s
+2026-12-10 23:43:42,646 | Época 53/150 | pérdida 0.9700 | val CE 0.9897 | val MAE 1.998 | tiempo 3.1s
+2026-12-10 23:43:45,735 | Época 54/150 | pérdida 0.9675 | val CE 0.9898 | val MAE 2.018 | tiempo 3.1s
+2026-12-10 23:43:48,808 | Época 55/150 | pérdida 0.9723 | val CE 0.9890 | val MAE 2.001 | tiempo 3.0s
+2026-12-10 23:43:51,897 | Época 56/150 | pérdida 0.9680 | val CE 0.9886 | val MAE 1.997 | tiempo 3.0s | mejor
+2026-12-10 23:43:55,000 | Época 57/150 | pérdida 0.9674 | val CE 0.9902 | val MAE 1.993 | tiempo 3.1s
+2026-12-10 23:43:58,085 | Época 58/150 | pérdida 0.9687 | val CE 0.9887 | val MAE 2.001 | tiempo 3.0s
+2026-12-10 23:44:01,173 | Época 59/150 | pérdida 0.9700 | val CE 0.9883 | val MAE 1.993 | tiempo 3.0s | mejor
+2026-12-10 23:44:04,257 | Época 60/150 | pérdida 0.9679 | val CE 0.9903 | val MAE 2.002 | tiempo 3.0s
+2026-12-10 23:44:07,353 | Época 61/150 | pérdida 0.9695 | val CE 0.9894 | val MAE 2.006 | tiempo 3.1s
+2026-12-10 23:44:10,441 | Época 62/150 | pérdida 0.9684 | val CE 0.9891 | val MAE 1.998 | tiempo 3.0s
+2026-12-10 23:44:13,562 | Época 63/150 | pérdida 0.9684 | val CE 0.9875 | val MAE 1.991 | tiempo 3.1s | mejor
+2026-12-10 23:44:16,707 | Época 64/150 | pérdida 0.9671 | val CE 0.9891 | val MAE 1.998 | tiempo 3.1s
+2026-12-10 23:44:19,815 | Época 65/150 | pérdida 0.9674 | val CE 0.9904 | val MAE 2.009 | tiempo 3.1s
+2026-12-10 23:44:22,946 | Época 66/150 | pérdida 0.9682 | val CE 0.9891 | val MAE 2.001 | tiempo 3.1s
+2026-12-10 23:44:26,083 | Época 67/150 | pérdida 0.9684 | val CE 0.9904 | val MAE 2.007 | tiempo 3.1s
+2026-12-10 23:44:29,228 | Época 68/150 | pérdida 0.9677 | val CE 0.9876 | val MAE 2.010 | tiempo 3.1s
+2026-12-10 23:44:32,323 | Época 69/150 | pérdida 0.9677 | val CE 0.9879 | val MAE 2.012 | tiempo 3.1s
+2026-12-10 23:44:35,443 | Época 70/150 | pérdida 0.9679 | val CE 0.9894 | val MAE 2.009 | tiempo 3.1s
+2026-12-10 23:44:38,571 | Época 71/150 | pérdida 0.9674 | val CE 0.9890 | val MAE 1.990 | tiempo 3.1s
+2026-12-10 23:44:41,736 | Época 72/150 | pérdida 0.9677 | val CE 0.9882 | val MAE 1.999 | tiempo 3.1s
+2026-12-10 23:44:44,822 | Época 73/150 | pérdida 0.9660 | val CE 0.9883 | val MAE 1.998 | tiempo 3.0s
+2026-12-10 23:44:47,884 | Época 74/150 | pérdida 0.9662 | val CE 0.9879 | val MAE 1.995 | tiempo 3.0s
+2026-12-10 23:44:50,953 | Época 75/150 | pérdida 0.9693 | val CE 0.9882 | val MAE 2.002 | tiempo 3.0s
+2026-12-10 23:44:52,600 | Corrida completada

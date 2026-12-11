@@ -1,0 +1,10 @@
+{
+  "stage": "variantes",
+  "note": "Variante declarada: 10 % de las filas de entrenamiento con una subescala completa oculta.",
+  "config": {
+    "d_model": 64,
+    "n_layers": 3,
+    "seed": 42,
+    "p_full_block": 0.1
+  }
+}

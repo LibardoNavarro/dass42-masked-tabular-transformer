@@ -1,0 +1,9 @@
+{
+  "stage": "rejilla_semillas",
+  "note": "Réplica de la rejilla con otra semilla, para comparar capacidades con media y dispersión.",
+  "config": {
+    "d_model": 128,
+    "n_layers": 3,
+    "seed": 43
+  }
+}
