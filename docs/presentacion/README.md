@@ -47,6 +47,6 @@ También pueden copiarse a la herramienta que elija el equipo (PowerPoint, Googl
 |---|---|---|
 | 1. Datos, particiones y máscaras | pendiente | pendiente |
 | 2. Líneas base | pendiente | pendiente |
-| 3. Tabular Transformer y preentrenamiento | `integrante3_diapositivas.md` (completa, 9 diapositivas) y `integrante3_diapositivas_corta.md` (6 diapositivas) | `integrante3_guion.md` (8 a 9 min) y `integrante3_guion_corto.md` (unos 5 min) |
+| 3. Tabular Transformer y preentrenamiento | `integrante3_diapositivas.md` (completa, 9 diapositivas) y `integrante3_diapositivas_corta.md` (6 diapositivas) | `integrante3_guion.md` (unos 9 min) y `integrante3_guion_corto.md` (unos 5 min) |
 | 4. Ajuste fino y ablación | pendiente | pendiente |
 | 5. Evaluación final e interpretación | pendiente | pendiente |

@@ -1,13 +1,13 @@
 # Guion corto de exposición — Parte 3: Tabular Transformer y preentrenamiento
 
-Versión corta del guion de la parte 3, para cuando el tiempo de exposición es reducido. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas_corta.md`, en el mismo orden. La versión completa (9 diapositivas, entre 8 y 9 minutos) está en `integrante3_guion.md`. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
+Versión corta del guion de la parte 3, para cuando el tiempo de exposición es reducido. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas_corta.md`, en el mismo orden. La versión completa (9 diapositivas, unos 9 minutos) está en `integrante3_guion.md`. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
 
 ## Cómo usar este guion
 
 - Cada diapositiva tiene un bloque **Texto para decir**. Está escrito para decirse en voz alta tal como está: leído de corrido cubre la parte completa, de principio a fin.
 - **Señalar** indica qué mostrar en la figura mientras se habla.
 - Las cifras del texto están redondeadas para decirlas en voz alta; las exactas están en la diapositiva.
-- Duración: unos 5 minutos a ritmo normal (cerca de 700 palabras), en 6 diapositivas. El tiempo de cada diapositiva es orientativo.
+- Duración: unos 5 minutos a ritmo normal (cerca de 730 palabras), en 6 diapositivas. El tiempo de cada diapositiva es orientativo.
 - Las diapositivas no llevan número en el título ni en la página, porque las partes del equipo se unen después en una sola presentación. La numeración de este guion es el orden dentro de la parte; cada sección indica el **título en pantalla** de su diapositiva.
 - Las diapositivas de respaldo están al final, después de la separadora «Diapositivas de respaldo». No se presentan; se abren solo si hay una pregunta. Se identifican por su título («Respaldo: …»).
 
@@ -66,11 +66,11 @@ Versión corta del guion de la parte 3, para cuando el tiempo de exposición es 
 >
 > En la figura, la curva azul es entrenamiento y la naranja es validación. Bajan juntas y, después de la mejor época, que es el círculo, la validación no sube: no hay señal de sobreajuste.
 >
-> Con cinco semillas el resultado casi no cambia: la entropía cruzada es 0,988, con una desviación de 0,001. Y el modelo generaliza: evaluado en personas de entrenamiento y de validación, el error del puntaje difiere en 0,02 puntos, menos del 1 %. Es un modelo pequeño, de unos 135 mil parámetros, que se entrena en dos minutos y medio a cinco minutos.
+> Con cinco semillas el resultado casi no cambia: la pérdida de validación es 0,988 en promedio y varía alrededor de una milésima entre semillas. Y el modelo generaliza: evaluado en personas de entrenamiento y de validación, el error del puntaje difiere en 0,02 puntos, menos del 1 %. Es un modelo pequeño, de unos 135 mil parámetros, y cada entrenamiento tarda entre dos minutos y medio y cinco minutos.
 
 **Señalar:** el círculo de la mejor época y la franja gris de las 12 épocas de paciencia.
 
-## Diapositiva 4. Resultado principal (70 s)
+## Diapositiva 4. Resultado principal (80 s)
 
 **Título en pantalla:** «El modelo mejora al prorrateo en los 12 escenarios»
 
@@ -78,11 +78,11 @@ Versión corta del guion de la parte 3, para cuando el tiempo de exposición es 
 
 **Texto para decir:**
 
-> Este es el resultado principal. Se mide el error absoluto medio del puntaje, en una escala de 0 a 42, sobre los 12 escenarios de validación. En azul está el modelo y en naranja el prorrateo.
+> Este es el resultado principal. Se mide cuántos puntos se aleja, en promedio, el puntaje estimado del real, en una escala de 0 a 42. Se evalúa en los 12 escenarios de validación del proyecto, que la figura agrupa según el tipo de omisión: al azar, por abandono o por bloques. En azul está el modelo y en naranja el prorrateo.
 >
 > En promedio, el modelo se equivoca en 2,4 puntos y el prorrateo en 3,4: un 30 % menos. Y el error es menor en los 12 escenarios.
 >
-> La ventaja crece cuanto más falta. Cuando falta una subescala completa, el error baja a la mitad, de 9,2 a 4,4 puntos; pero sigue por encima del umbral clínico de 2 puntos, la línea punteada. El modelo queda por debajo de ese umbral solo con omisión moderada.
+> La ventaja crece cuanto más falta. Cuando falta una subescala completa, el error baja a la mitad, de 9,2 a 4,4 puntos; pero sigue por encima del umbral clínico de 2 puntos que fijó el proyecto, la línea punteada. El modelo queda por debajo de ese umbral solo con omisión moderada.
 >
 > ¿Es justa la comparación? El prorrateo solo usa las 42 preguntas y el modelo ve además personalidad y demografía. Por eso se entrenó una variante que ve solo las 42 preguntas: conserva el 90 % de la ventaja. Y un modelo cuatro veces más grande tiene el mismo error. La mejora viene de cómo el modelo combina las respuestas entre sí.
 

@@ -7,11 +7,11 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 - Cada diapositiva tiene un bloque **Texto para decir**. Está escrito para decirse en voz alta tal como está: leído de corrido cubre la parte completa, de principio a fin.
 - **Señalar** indica qué mostrar en la figura mientras se habla.
 - Las cifras del texto están redondeadas para decirlas en voz alta; las exactas están en la diapositiva.
-- Duración: entre 8 y 9 minutos a ritmo normal (unas 1 250 palabras). El tiempo de cada diapositiva es orientativo. Con las versiones de una frase de la sección «Si el tiempo es menor» baja a unos 6 minutos.
+- Duración: unos 9 minutos a ritmo normal (unas 1 330 palabras). El tiempo de cada diapositiva es orientativo. Con las versiones de una frase de la sección «Si el tiempo es menor» baja a unos 6 minutos.
 - Las diapositivas no llevan número en el título ni en la página, porque las partes del equipo se unen después en una sola presentación. La numeración de este guion es el orden dentro de la parte; cada sección indica el **título en pantalla** de su diapositiva.
 - Las diapositivas de respaldo están al final, después de la separadora «Diapositivas de respaldo». No se presentan; se abren solo si hay una pregunta. Se identifican por su título («Respaldo: …»).
 
-## Diapositiva 1. Presentación de la parte (50 s)
+## Diapositiva 1. Presentación de la parte (55 s)
 
 **Título en pantalla:** «Tabular Transformer y preentrenamiento autosupervisado»
 
@@ -71,15 +71,15 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> El entrenamiento usa decisiones estándar, fijadas antes de entrenar: AdamW, dropout, decaimiento de pesos y recorte de gradiente. En cada lote se sortean máscaras nuevas, lo que también regulariza. Y hay parada temprana: si la validación no mejora en 12 épocas, se detiene y se conserva el mejor modelo.
+> El entrenamiento usa decisiones estándar, fijadas antes de entrenar: AdamW, dropout, decaimiento de pesos y recorte de gradiente. En cada lote se sortean máscaras nuevas, lo que también regulariza. Y hay parada temprana: si la pérdida de validación no mejora en 12 épocas, el entrenamiento se detiene y se conserva el mejor modelo.
 >
 > En la figura, la curva azul es entrenamiento y la naranja es validación. Bajan juntas en las primeras diez épocas y después muy despacio. El círculo marca la mejor época y la franja gris son las 12 épocas de paciencia, que se descartan.
 >
-> Con cinco semillas el resultado casi no cambia: la entropía cruzada es 0,988, con una desviación de 0,001. Es un modelo pequeño, de unos 135 mil parámetros, y cada uno se entrena en dos minutos y medio a cinco minutos en una GPU L4.
+> Con cinco semillas el resultado casi no cambia: la pérdida de validación es 0,988 en promedio y varía alrededor de una milésima entre semillas. Es un modelo pequeño, de unos 135 mil parámetros, y cada entrenamiento tarda entre dos minutos y medio y cinco minutos en una GPU L4.
 
 **Señalar:** el círculo de la mejor época (época 63 en la semilla 42) y la franja gris.
 
-## Diapositiva 5. Resultado principal (60 s)
+## Diapositiva 5. Resultado principal (75 s)
 
 **Título en pantalla:** «El modelo mejora al prorrateo en los 12 escenarios»
 
@@ -87,17 +87,17 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> Este es el resultado principal. Se mide el error absoluto medio del puntaje, en puntos de una escala de 0 a 42, sobre los 12 escenarios de validación del proyecto. En azul está el modelo y en naranja el prorrateo.
+> Este es el resultado principal. Se mide cuántos puntos se aleja, en promedio, el puntaje estimado del real, en una escala de 0 a 42. Se evalúa en los 12 escenarios de validación del proyecto, que la figura agrupa según el tipo de omisión: al azar, por abandono o por bloques. En azul está el modelo y en naranja el prorrateo.
 >
 > En promedio, el modelo se equivoca en 2,4 puntos y el prorrateo en 3,4: un 30 % menos. Y el error es menor en los 12 escenarios, no solo en el promedio.
 >
 > La ventaja crece cuanto más información falta. Cuando quedan preguntas de cada subescala, la reducción media ronda el 20 %. Cuando falta una subescala completa, el error baja a la mitad: de 9,2 a 4,4 puntos.
 >
-> Pero 4,4 puntos sigue por encima del umbral clínico de 2 puntos, la línea punteada. El modelo queda por debajo de ese umbral solo con omisión moderada, por ejemplo cuando falta hasta el 40 % de las respuestas al azar.
+> Pero 4,4 puntos sigue por encima del umbral clínico de 2 puntos que fijó el proyecto, la línea punteada. El modelo queda por debajo de ese umbral solo con omisión moderada, por ejemplo cuando falta hasta el 40 % de las respuestas al azar.
 
 **Señalar:** la pareja de barras «Todos» (2,40 frente a 3,41), después «Bloque completo» (4,44 frente a 9,18) y la línea punteada del umbral.
 
-## Diapositiva 6. Generalización y sobreajuste (70 s)
+## Diapositiva 6. Generalización y sobreajuste (75 s)
 
 **Título en pantalla:** «Generaliza a personas nuevas, sin señal de sobreajuste»
 
@@ -107,11 +107,11 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 > ¿Ese resultado se sostiene con personas nuevas, o el modelo memorizó? Se hicieron cuatro comprobaciones.
 >
-> Primera: el mismo modelo se evaluó en personas de entrenamiento y de validación. Es la figura: en naranja validación y en azul entrenamiento, para cada semilla. La diferencia en el error del puntaje es de 0,02 puntos, menos del 1 %, frente a un punto de ventaja sobre el prorrateo.
+> Primera: el mismo modelo se evaluó en personas de entrenamiento y de validación. Es la figura: en naranja validación y en azul entrenamiento, para cada semilla. La diferencia entre ambos, la brecha, es de 0,02 puntos de error, menos del 1 %, frente a un punto de ventaja sobre el prorrateo.
 >
 > Segunda: después de la mejor época, la pérdida de validación no sube. La parada se activó porque las mejoras ya eran menores que las oscilaciones, no por memorización.
 >
-> Tercera: un modelo más ancho tiene una brecha un tercio mayor y el mismo error en validación.
+> Tercera: un modelo más ancho tiene una brecha un tercio mayor y el mismo error en validación; la capacidad extra solo le sirve para ajustar mejor a las personas ya vistas.
 >
 > Cuarta: con más datos la mejora es pequeña. Con la octava parte de las personas el error es 2,46 y con todas, 2,40.
 >
