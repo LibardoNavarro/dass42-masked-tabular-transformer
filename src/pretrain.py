@@ -197,6 +197,11 @@ def run_pretraining(
             model.load_state_dict(ckpt["model_state"])
             optimizer.load_state_dict(ckpt["optimizer_state"])
             state = ckpt["state"]
+            if state["best_epoch"] > 0:
+                best_epoch_on_disk = torch.load(run.best, map_location="cpu", weights_only=True)["epoch"]
+                assert best_epoch_on_disk == state["best_epoch"], (
+                    f"best.pt (época {best_epoch_on_disk}) no corresponde a last.pt (mejor época {state['best_epoch']})"
+                )
             random.setstate(_to_tuple(ckpt["rng"]["python"]))
             np.random.set_state(_numpy_legacy_state(ckpt["rng"]["numpy_legacy"]))
             torch.set_rng_state(ckpt["rng"]["torch_cpu"])

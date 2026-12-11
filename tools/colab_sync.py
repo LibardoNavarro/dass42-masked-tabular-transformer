@@ -13,6 +13,7 @@ Uso:
     python3 tools/colab_sync.py push                      # sube el repositorio (HEAD + runs/) a /content/dass42.tar.gz
     python3 tools/colab_sync.py pull content/salida.tar.gz salida.tar.gz
     python3 tools/colab_sync.py pull-runs                 # baja /content/runs_out.tar.gz y lo extrae en runs/
+    python3 tools/colab_sync.py pull-live                 # copia en vivo runs/pretrain/ (corridas completas y en curso)
 
 Las rutas remotas son absolutas sin la barra inicial (`content/x` es `/content/x`).
 """
@@ -102,6 +103,104 @@ def pull_runs(remote: str = "content/runs_out.tar.gz") -> None:
             tar.extractall(PROJECT_ROOT, members=members, filter="data")
         print(f"extraídos {len(members)} elementos en runs/")
 
+def _curl_try(args: list[str]) -> tuple[bool, str]:
+    """Como `_curl`, pero devuelve (ok, salida) en lugar de terminar el programa."""
+    out = subprocess.run(["curl", "-sS", "--fail", "-m", "300", *args], capture_output=True, text=True)
+    return out.returncode == 0, out.stdout
+
+
+RUN_FILES_ALWAYS = ["config.json", "environment.json", "history.jsonl", "train.log"]
+RUN_FILES_FINAL = ["val_metrics.json", "preds_val.npz"]
+
+
+def _local_complete(run_dir: Path) -> bool:
+    try:
+        status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return (status.get("state") == "completed" and (run_dir / "checkpoints" / "best.pt").exists()
+            and (run_dir / "val_metrics.json").exists())
+
+
+def pull_live(remote_root: str = "content/dass42/runs/pretrain") -> dict:
+    """Copia en vivo de las corridas del entorno, sin usar el núcleo de Colab.
+
+    - Corridas completas en el entorno y no completas aquí: se bajan todos sus archivos.
+    - Corridas en curso: se bajan `last.pt`, `best.pt` y los textos, para poder
+      reanudarlas en otro entorno si este se pierde.
+    Una corrida solo se instala en `runs/` si lo bajado es coherente entre sí
+    (`best.pt` corresponde a la mejor época registrada en `last.pt`); si no, se
+    reintenta en la siguiente pasada. Nunca sobrescribe una corrida completa local.
+    """
+    import torch
+
+    url, token = _credentials()
+    header = ["-H", f"X-Colab-Runtime-Proxy-Token: {token}"]
+    ok, listing = _curl_try([*header, f"{url}/api/contents/{remote_root}"])
+    if not ok:
+        print("pull-live: no se pudo listar el entorno")
+        return {"ok": False}
+    names = sorted(e["name"] for e in json.loads(listing).get("content", []) if e.get("type") == "directory")
+    summary = {"ok": True, "completed": [], "partial": [], "skipped": [], "pending": []}
+    for rid in names:
+        local = PROJECT_ROOT / "runs" / "pretrain" / rid
+        if _local_complete(local):
+            summary["skipped"].append(rid)
+            continue
+        base = f"{url}/files/{remote_root}/{rid}"
+        ok, status_txt = _curl_try([*header, f"{base}/status.json"])
+        if not ok:
+            summary["pending"].append(rid)
+            continue
+        try:
+            remote_state = json.loads(status_txt).get("state")
+        except Exception:
+            summary["pending"].append(rid)
+            continue
+        wanted = ["checkpoints/last.pt", "checkpoints/best.pt", *RUN_FILES_ALWAYS]
+        if remote_state == "completed":
+            wanted += RUN_FILES_FINAL
+        with tempfile.TemporaryDirectory() as d:
+            stage = Path(d)
+            got = True
+            for rel in wanted:
+                (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                ok, _ = _curl_try([*header, "-o", str(stage / rel), f"{base}/{rel}"])
+                if not ok:
+                    got = False
+                    break
+            if not got:
+                summary["pending"].append(rid)
+                continue
+            # Coherencia: best.pt debe ser el de la mejor época que registra last.pt.
+            try:
+                last = torch.load(stage / "checkpoints/last.pt", map_location="cpu", weights_only=True)
+                best = torch.load(stage / "checkpoints/best.pt", map_location="cpu", weights_only=True)
+                coherent = best["epoch"] == last["state"]["best_epoch"]
+                epoch = last["state"]["epoch"]
+            except Exception:
+                coherent, epoch = False, None
+            ok2, status_txt2 = _curl_try([*header, f"{base}/status.json"])
+            if remote_state == "completed" and (not ok2 or json.loads(status_txt2).get("state") != "completed"):
+                coherent = False
+            if not coherent:
+                summary["pending"].append(rid)
+                continue
+            for rel in wanted:
+                dest = local / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(stage / rel, dest)
+            final_status = status_txt if remote_state == "completed" else json.dumps(
+                {**json.loads(status_txt), "state": "running", "epoch": epoch, "note": "copia en vivo"}, indent=2)
+            tmp = local / "status.json.part"
+            tmp.write_text(final_status, encoding="utf-8")
+            os.replace(tmp, local / "status.json")
+            (summary["completed"] if remote_state == "completed" else summary["partial"]).append(
+                rid if remote_state == "completed" else f"{rid}@{epoch}")
+    print(f"pull-live: {len(summary['completed'])} completas nuevas, {len(summary['partial'])} en curso "
+          f"{summary['partial']}, {len(summary['skipped'])} ya locales, {len(summary['pending'])} pendientes")
+    return summary
+
 
 def main() -> None:
     if len(sys.argv) < 2:
@@ -113,6 +212,8 @@ def main() -> None:
         download(sys.argv[2], Path(sys.argv[3]))
     elif cmd == "pull-runs":
         pull_runs(*sys.argv[2:3])
+    elif cmd == "pull-live":
+        pull_live(*sys.argv[2:3])
     elif cmd == "upload" and len(sys.argv) == 4:
         upload(Path(sys.argv[2]), sys.argv[3])
     else:
