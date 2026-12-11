@@ -1,8 +1,8 @@
 # Guion de exposición — Parte 3: Tabular Transformer y preentrenamiento
 
-Guion de apoyo para la parte del Integrante 3 en la exposición del proyecto. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
+Guion de apoyo para la parte del Integrante 3 en la exposición del proyecto. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas.md`, con la misma numeración. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
 
-Duración sugerida: 4 a 5 minutos, 6 diapositivas. Ajustar al tiempo que asigne el equipo.
+Duración sugerida: 7 a 8 minutos, 8 diapositivas. Si el tiempo es menor, las diapositivas 7 y 8 pueden resumirse en una frase cada una; la 4 y la 6 (entrenamiento, generalización y sobreajuste) no deben omitirse. Ajustar al tiempo que asigne el equipo.
 
 ## Diapositiva 1. Qué problema resuelve esta parte
 
@@ -37,20 +37,19 @@ Duración sugerida: 4 a 5 minutos, 6 diapositivas. Ajustar al tiempo que asigne 
 
 **Conexión con el curso:** atención Q, K, V y multi-cabeza (Sesión 5); bloque del ViT (Sesión 6).
 
-## Diapositiva 4. Cómo se entrenó y cómo se sabe que es estable
+## Diapositiva 4. Cómo se entrenó
 
-**Mensaje:** decisiones estándar del curso, fijadas antes de entrenar, y resultados informados como media y dispersión entre semillas.
+**Mensaje:** decisiones estándar del curso, fijadas antes de entrenar; el entrenamiento es corto, estable y se informa con media y dispersión entre semillas.
 
-- AdamW, *dropout* 0,1, decaimiento de pesos, recorte de gradiente y parada temprana (Sesión 1).
-- Criterio de parada fijado de antemano: entropía cruzada en celdas ocultas sobre las 12 máscaras congeladas de validación.
+- Optimizador AdamW, tasa de aprendizaje 5·10⁻⁴ constante, decaimiento de pesos 0,01, *dropout* 0,1, recorte de gradiente a 1,0, lotes de 256 (Sesión 1).
+- En cada lote se sortean máscaras nuevas: el modelo nunca ve dos veces a la misma persona con las mismas respuestas ocultas. Actúa como regularización.
+- Parada temprana con paciencia de 12 épocas y un máximo de 150. Criterio fijado de antemano: entropía cruzada en celdas ocultas sobre las 12 máscaras congeladas de validación.
+- Curvas (figura): la pérdida de entrenamiento y la de validación bajan juntas y forman una meseta. La mejor época está entre la 36 y la 90 según la semilla, lejos del máximo.
+- Cinco semillas: entropía cruzada 0,9877 ± 0,0014. El modelo acierta la respuesta exacta en el 56 % de las celdas ocultas (hay cuatro opciones de respuesta).
 - Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab.
-- Cinco semillas: entropía cruzada 0,9877 ± 0,0014. Se informa la media y la dispersión, no el mejor caso.
-- **Sin sobreajuste en el punto de parada.** El mismo modelo evaluado en `train` y en `val` difiere poco: entropía cruzada +0,0083 ± 0,0007 (0,8 %) y error del puntaje +0,021 ± 0,002 puntos (0,9 %).
-- En las 12 épocas posteriores a la mejor, la pérdida de `val` no sube de forma apreciable en ninguna semilla. La parada temprana se activó por oscilaciones, no por memorización.
-- Más datos ayudan poco: con 3 022, 6 044, 12 088 y 24 176 personas el error en `val` es 2,458, 2,431, 2,409 y 2,397 puntos. Rendimientos decrecientes.
-- Figuras: `figures/07_curvas_preentrenamiento.png` y `figures/12_brecha_generalizacion.png`. De respaldo: `figures/13_curva_aprendizaje_datos.png`.
+- Figura: `figures/07_curvas_preentrenamiento.png`.
 
-**Conexión con el curso:** regularización, parada temprana, sobreajuste y uso de varias semillas (Sesión 1).
+**Conexión con el curso:** AdamW, regularización, parada temprana y uso de varias semillas (Sesión 1).
 
 ## Diapositiva 5. Resultado principal
 
@@ -70,13 +69,38 @@ Figura: `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error
 - El umbral clínico es de 2 puntos. El modelo queda por debajo cuando falta hasta el 40 % al azar; no cuando falta una subescala completa.
 - Honestidad en la comparación: frente a una referencia más exigente (prorrateo global), cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,58 frente a 6,45), pero deja dentro del umbral al mismo porcentaje de personas (24,1 % en ambos casos).
 
-**Tres comprobaciones que se pueden mencionar si hay tiempo** (3 semillas cada una):
+## Diapositiva 6. Generalización y sobreajuste
+
+**Mensaje:** el modelo rinde casi igual en personas nuevas que en las de entrenamiento, y no hay señal de sobreajuste en el punto en que se detuvo.
+
+Cuatro comprobaciones, todas con los modelos ya guardados salvo la última:
+
+- **Brecha entre entrenamiento y validación.** El mismo modelo se evalúa en personas de `train` y de `val` con máscaras del mismo tipo. La entropía cruzada es 0,0083 ± 0,0007 mayor en `val` (0,8 %) y el error del puntaje, 0,021 ± 0,002 puntos mayor (0,9 %). La ventaja sobre el prorrateo es de 1,0 punto: unas 50 veces esa brecha.
+- **Después de la mejor época.** En las 12 épocas siguientes la pérdida de entrenamiento sigue bajando y la de validación no sube de forma apreciable en ninguna semilla. La parada temprana se activó porque las mejoras eran menores que las oscilaciones, no porque el modelo memorizara.
+- **Capacidad.** El modelo ancho (467 112 parámetros) ajusta mejor `train` y su brecha es un tercio mayor (0,0111 frente a 0,0083), sin reducir el error en `val`. La capacidad extra se gasta en las personas ya vistas.
+- **Cantidad de datos.** Se entrenaron 9 modelos adicionales con el 12,5 %, el 25 % y el 50 % de `train`. Con 3 022, 6 044, 12 088 y 24 176 personas el error en `val` es 2,458, 2,431, 2,409 y 2,397 puntos. Cada duplicación aporta menos que la anterior; con la octava parte de los datos se conserva una reducción del 28 % frente al prorrateo.
+
+Figuras: `figures/12_brecha_generalizacion.png` y `figures/13_curva_aprendizaje_datos.png`.
+
+**Límite que debe decirse:** la época de parada se eligió con `val`, así que la brecha frente a datos nunca usados puede ser algo mayor; solo la evaluación final en `test` la mide.
+
+**Conexión con el curso:** sobreajuste, capacidad del modelo, regularización y parada temprana (Sesión 1).
+
+## Diapositiva 7. De dónde viene la mejora
+
+**Mensaje:** la ventaja procede de cómo el modelo aprovecha los 42 ítems, no del tamaño del modelo ni de la información adicional.
+
+Comparaciones con 3 semillas cada una:
 
 - Viendo solo los 42 ítems, igual que el prorrateo, el modelo sigue ganando: 2,50 frente a 3,41 puntos de error medio. Conserva el 90 % de la ventaja: la mayor parte de la mejora no se debe a la información adicional.
 - Un modelo cuatro veces más grande no reduce el error (2,40 en todos los tamaños). Se conserva el pequeño por parsimonia.
 - Dar al modelo la posición en que se presentó cada pregunta ayuda solo en el escenario de abandono, y poco (0,045 puntos, menos del 2 %).
+- Ocultar subescalas completas durante el entrenamiento y añadir un término ordinal a la pérdida no producen una mejora distinguible del ruido.
+- Por género, lengua materna y edad, la reducción frente al prorrateo es del 28 % al 30 % en todos los grupos.
 
-## Diapositiva 6. Qué mira el modelo, límites y siguiente paso
+**Conexión con el curso:** comparación honesta con media y dispersión entre semillas (Sesión 1).
+
+## Diapositiva 8. Qué mira el modelo, límites y siguiente paso
 
 **Mensaje:** la atención es coherente con la estructura del cuestionario, pero no es una explicación causal.
 
