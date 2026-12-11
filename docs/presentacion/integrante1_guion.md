@@ -59,7 +59,7 @@ Guion completo de la parte 1. Acompaña a las diapositivas de `docs/presentacion
 
 > Antes de modelar auditamos los 39 775 registros crudos. Aplicamos tres filtros objetivos de calidad que se ven a la izquierda.
 >
-> Primero, la encuesta incluía tres palabras inventadas como control de lectura; descartamos a las 5 192 personas que dijeron conocer alguna de ellas. Segundo, quitamos 8 edades imposibles, como años de nacimiento escritos en el campo de edad. Tercero, descartamos 38 personas que terminaron las 42 preguntas en menos de 42 segundos, menos de un segundo por ítem. Conservamos 34 537 respuestas válidas, el 86,8 %. Dejamos intactos los 161 casos que respondieron todo cero o todo tres tras pasar los filtros de lectura, porque representan extremos clínicamente plausibles.
+> Primero, la encuesta incluía tres palabras inventadas como control de lectura; descartamos a las 5 192 personas que dijeron conocer alguna de ellas. Segundo, quitamos 8 edades imposibles, como años de nacimiento escritos en el campo de edad. Tercero, descartamos 38 personas que terminaron las 42 preguntas en menos de 42 segundos, menos de un segundo por ítem. Conservamos 34 537 respuestas válidas, el 86,8 %. Dejamos intactos los 161 casos con respuestas idénticas tras pasar los filtros de lectura —151 de ellos todo cero o todo tres—, porque representan extremos clínicamente plausibles.
 >
 > A la derecha están las variables auxiliares: los diez ítems de personalidad TIPI y la demografía. En el archivo original, cuando alguien dejaba una pregunta en blanco se guardaba un cero. Convertimos esos ceros a faltante real, NaN, para que ningún modelo los confunda con un valor numérico bajo.
 

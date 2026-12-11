@@ -93,3 +93,16 @@ Versión corta del guion de la parte 1, para cuando el tiempo de exposición es 
 > Por eso el proyecto evalúa una metodología para cuestionarios incompletos y no un diagnóstico clínico listo para población general. Todo el contrato de datos quedó verificado con nueve pruebas automáticas, listo para que la Parte 2 evalúe las líneas base clásicas sobre estas mismas máscaras.
 
 **Señalar:** Malasia (57,2 %) en el panel B y la mediana de 21 años en el panel C.
+
+---
+
+## Preguntas probables y respuestas cortas
+
+1. **¿Por qué descartaron un dataset de burnout inicial?**
+   Al revisarlo comprobamos que era sintético: 22 de 39 columnas tenían correlación ~0,00 y las restantes eran copias lineales casi idénticas. DASS-42 aporta casi 40 000 respuestas reales con estructura genuina.
+2. **¿Por qué `Q#I` no entra al modelo base?**
+   Para no depender del orden aleatorio de una interfaz web particular; queda fuera del modelo base por contrato y solo se admite como variante declarada.
+3. **¿Por qué conservar los *straight-liners*?**
+   Tras filtrar por palabras falsas (`VCL`) y tiempo mínimo (≥ 42 s), quedan 161 casos (0,47 %), de los cuales 151 son los extremos todo `0` o todo `3`; borrarlos sesgaría los extremos reales de la escala.
+4. **¿Cómo aseguran cero fuga de datos?**
+   Todos cargan los mismos archivos congelados con `load_processed_splits` y `load_eval_masks`, los estadísticos se calculan solo en `train`, las 9 pruebas de `verify_integrante1.py` verifican splits disjuntos y las corridas registran la huella SHA-256 de los datos.
