@@ -49,4 +49,4 @@ También pueden copiarse a la herramienta que elija el equipo (PowerPoint, Googl
 | 2. Líneas base | pendiente | pendiente |
 | 3. Tabular Transformer y preentrenamiento | `integrante3_diapositivas.md` (completa, 9 diapositivas) y `integrante3_diapositivas_corta.md` (6 diapositivas) | `integrante3_guion.md` (unos 9 min) y `integrante3_guion_corto.md` (unos 5 min) |
 | 4. Ajuste fino y ablación | pendiente | pendiente |
-| 5. Evaluación final e interpretación | pendiente | pendiente |
+| 5. Evaluación final e interpretación | `integrante5_diapositivas.md` (completa, 7 diapositivas) y `integrante5_diapositivas_corta.md` (5 diapositivas) | `integrante5_guion.md` (unos 7 min) y `integrante5_guion_corto.md` (unos 4 min) |
