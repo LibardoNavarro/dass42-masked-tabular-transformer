@@ -14,9 +14,18 @@ Fase 1: preentrenamiento por enmascaramiento. Métricas calculadas solo en `val`
 | `d64_L3_H4_aux0_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 1.0037 | 2.497 | 3.406 | 127592 | 295 | NVIDIA L4 |
 | `d64_L3_H4_aux0_pos0_blk0_ord0_seed44` | completed | 58 | 46 | 1.0042 | 2.498 | 3.406 | 127592 | 242 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9880 | 2.407 | 3.406 | 135336 | 151 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfg21f1be_datos50` | completed | 64 | 52 | 0.9926 | 2.419 | 3.406 | 135336 | 357 | Tesla T4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfg37ae5f_datos12` | completed | 78 | 66 | 1.0070 | 2.459 | 3.406 | 135336 | 97 | Tesla T4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfg62d48a_circuito` | completed | 3 | 3 | 1.0254 | 2.542 | 3.406 | 135336 | 205 | cpu |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfgc594c8_datos25` | completed | 69 | 57 | 0.9979 | 2.434 | 3.406 | 135336 | 169 | Tesla T4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9871 | 2.395 | 3.406 | 135336 | 146 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed43_cfg21f1be_datos50` | completed | 71 | 59 | 0.9917 | 2.407 | 3.406 | 135336 | 396 | Tesla T4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed43_cfg37ae5f_datos12` | completed | 76 | 64 | 1.0089 | 2.453 | 3.406 | 135336 | 96 | Tesla T4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed43_cfgc594c8_datos25` | completed | 71 | 59 | 0.9986 | 2.430 | 3.406 | 135336 | 163 | Tesla T4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9875 | 2.390 | 3.406 | 135336 | 152 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed44_cfg21f1be_datos50` | completed | 89 | 77 | 0.9911 | 2.403 | 3.406 | 135336 | 387 | Tesla T4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed44_cfg37ae5f_datos12` | completed | 87 | 75 | 1.0078 | 2.461 | 3.406 | 135336 | 107 | Tesla T4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed44_cfgc594c8_datos25` | completed | 79 | 67 | 0.9983 | 2.429 | 3.406 | 135336 | 177 | Tesla T4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed45` | completed | 48 | 36 | 0.9898 | 2.403 | 3.406 | 135336 | 97 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed46` | completed | 102 | 90 | 0.9859 | 2.399 | 3.406 | 135336 | 206 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0p5_seed42` | completed | 75 | 63 | 0.9902 | 2.389 | 3.406 | 135336 | 365 | NVIDIA L4 |
