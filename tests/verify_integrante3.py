@@ -277,8 +277,19 @@ def main():
         assert abs(float(np.nanmean(mae_matrix([run_a.root]))) - mae_hidden_mean(esc)) < 1e-12
         fila = [r for r in list_runs(tmp / "A") if r["run_id"] == run_a.run_id][0]
         assert abs(fila["val_mae_mean"] - mae_hidden_mean(esc)) < 1e-12 and fila["val_mae_mean"] > metrics["summary"]["mae_mean"]
+        # (d) Reanudación en GPU, solo si hay una disponible (los estados aleatorios se restauran desde CPU).
+        gpu_txt = "sin GPU en esta máquina, reanudación en GPU no comprobada"
+        if torch.cuda.is_available():
+            part_g = run_pretraining(cfg, runs_root=tmp / "G", device="cuda", session_epochs=2, verbose=False)
+            assert part_g["state"] == "running"
+            res_g = run_pretraining(cfg, runs_root=tmp / "G", device="cuda", verbose=False)
+            assert res_g["action"] == "resume" and res_g["state"] == "completed"
+            run_g = RunDir(make_run_id(cfg), tmp / "G")
+            assert torch.load(run_g.best, map_location="cpu", weights_only=True)["epoch"] == res_g["metrics"]["best_epoch"]
+            dif = abs(res_g["metrics"]["summary"]["ce_mean"] - sa["ce_mean"])
+            gpu_txt = f"reanudación en GPU completada (CE val difiere de la de CPU en {dif:.1e})"
         print("[OK] 11. best.pt se rehace desde last.pt tras un corte; el bloqueo de otro proceso se respeta; "
-              "el MAE del índice excluye las celdas sin ítems ocultos.")
+              f"el MAE del índice excluye las celdas sin ítems ocultos; {gpu_txt}.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
