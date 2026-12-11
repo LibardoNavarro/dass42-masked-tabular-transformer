@@ -13,10 +13,10 @@ Ambas ejecutan el mismo comando (`python3 -m src.run_queue`), por lo que produce
 
 ## 2. Cómo funciona la vía con conector
 
-1. **Crear el entorno.** GPU L4 de forma estándar (alternativas: T4, A100). El conector devuelve la dirección del entorno y un token temporal.
+1. **Crear el entorno.** Se prioriza la GPU más potente disponible en la suscripción (G4; si no hay capacidad, A100 y después L4). Las corridas guardadas en `runs/` se entrenaron en L4, antes de adoptar esta preferencia; el equipo usado queda registrado en `environment.json` de cada corrida. El conector devuelve la dirección del entorno y un token temporal.
 2. **Entrada de código y datos.** `python3 tools/colab_sync.py push` empaqueta los archivos versionados y `runs/`, y los sube al entorno por su interfaz HTTP. Así el entorno recibe también las corridas ya completas y no las repite.
 3. **Verificación dentro del entorno.** `tests/verify_integrante1.py` y `tests/verify_integrante3.py` antes de entrenar.
-4. **Entrenamiento.** Una ejecución en el núcleo lanza `python3 -m src.run_queue --stage <etapa>` con la salida redirigida a un archivo de registro. El núcleo permanece ocupado mientras dura la cola.
+4. **Entrenamiento.** Una ejecución en el núcleo lanza, como procesos independientes, una o varias colas (`python3 -m src.run_queue --only <entradas>`) con la salida redirigida a archivos de registro. El núcleo queda libre para las llamadas breves que mantienen activo el entorno.
 5. **Supervisión.** El registro se lee por HTTP (`GET {url}/files/content/<registro>`), sin interrumpir el entrenamiento. Cada época imprime `Época i/N | pérdida … | val CE … | val MAE … | tiempo`.
 6. **Salida de resultados (copia en vivo).** Mientras la cola corre, `python3 tools/colab_sync.py pull-live` se ejecuta cada 45 s desde la máquina de control. Baja cada corrida en cuanto termina y, de las que están en curso, `last.pt`, `best.pt` y los textos. Una corrida solo se instala en `runs/` si lo bajado es coherente (`best.pt` corresponde a la mejor época que registra `last.pt`). Las corridas completas se confirman en git; las incompletas quedan en el árbol de trabajo y se suben al siguiente entorno para reanudarlas.
 7. **Cierre.** Se elimina el entorno para no consumir unidades de cómputo.
@@ -34,13 +34,13 @@ Las credenciales temporales se pasan a `tools/colab_sync.py` por las variables d
 
 ## 4. Límites conocidos
 
-- **El entorno es efímero y Colab puede recuperarlo sin aviso.** Durante la campaña, un entorno L4 desapareció unos 90 minutos después de crearse, con tres colas en ejecución. Se perdieron las corridas de esa tanda que aún no se habían bajado y hubo que repetirlas. Desde entonces se usa la copia en vivo del paso 6, que limita la pérdida posible a menos de un minuto de entrenamiento por corrida. No se pudo determinar si la causa fue un tope de duración o de inactividad; conviene planificar bloques de menos de 90 minutos.
-- **Varias colas en paralelo en la misma GPU casi no aceleran.** Con tres procesos, cada época tardó unas dos veces más que con uno solo: el rendimiento conjunto mejora poco.
+- **El entorno es efímero y Colab lo recupera si el conector deja de usarse.** Durante la campaña se perdieron dos entornos L4 con colas en ejecución. En los dos casos el entorno desapareció entre 29 y 31 minutos después de la última llamada hecha a través del conector, aunque el entrenamiento seguía corriendo y los archivos se seguían leyendo por HTTP. La explicación más consistente con ambos casos es un límite de inactividad de unos 30 minutos medido sobre las llamadas del conector; no está confirmada con documentación oficial. Medidas adoptadas: (a) hacer una llamada breve al conector cada 10 a 15 minutos mientras la cola corre; (b) copia en vivo de los checkpoints (paso 6), que limitó la segunda pérdida a pocas épocas de dos corridas; (c) las corridas interrumpidas se reanudan desde `last.pt` en un entorno nuevo. En la primera pérdida aún no existía la copia en vivo y hubo que repetir las corridas de esa tanda.
+- **Varias colas en paralelo en la misma GPU casi no aceleran.** Con tres procesos en una L4, cada época tardó unas dos veces más que con uno solo. Durante esa ejecución la GPU marcaba 100 % de uso y la CPU estaba holgada (carga 3,3 sobre 12 núcleos): el recurso compartido es la GPU. No se midió cuánto mejora una GPU más potente.
 - **Cada entorno tiene una dirección distinta.** Si la máquina de control restringe la red, hay que autorizar la dirección de cada entorno nuevo.
 - **El token del entorno caduca** en una hora aproximadamente y se renueva pidiendo de nuevo los datos del entorno.
 - **Las llamadas de ejecución tienen tiempo límite** (60 s en el cliente usado), aunque el código sigue corriendo en el entorno. Por eso el progreso se lee del archivo de registro y no de la respuesta de la llamada.
 - **El conector no informa el saldo** de unidades de cómputo: solo el nivel de suscripción y los aceleradores disponibles. El saldo se consulta en Colab.
-- **La ejecución en GPU no es bit a bit reproducible** entre equipos. La reanudación exacta se comprueba en CPU (`tests/verify_integrante3.py`).
+- **La ejecución en GPU no es bit a bit reproducible** entre equipos. La reanudación exacta (pesos idénticos) se comprueba en CPU; en GPU, `tests/verify_integrante3.py` comprueba que la reanudación funciona y termina, sin exigir identidad numérica.
 - **Montar Google Drive** en un entorno creado por API exige una aprobación manual en el navegador; el proyecto no lo usa: el único almacén es GitHub.
 
 ## 5. Seguridad

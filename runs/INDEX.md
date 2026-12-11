@@ -6,8 +6,10 @@ Fase 1: preentrenamiento por enmascaramiento. Métricas calculadas solo en `val`
 |---|---|---|---|---|---|---|---|---|---|
 | `d128_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9867 | 2.402 | 3.406 | 467112 | 172 | NVIDIA L4 |
 | `d128_L3_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9865 | 2.404 | 3.406 | 467112 | 372 | NVIDIA L4 |
-| `d128_L3_H4_aux1_pos0_blk0_ord0_seed44` | running | 14 | 13 | 0.9953 |  |  |  |  | NVIDIA L4 |
+| `d128_L3_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9868 | 2.393 | 3.406 | 467112 | 399 | NVIDIA L4 |
 | `d128_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 84 | 72 | 0.9862 | 2.389 | 3.406 | 599592 | 233 | NVIDIA L4 |
+| `d128_L4_H4_aux1_pos0_blk0_ord0_seed43` | completed | 40 | 28 | 0.9901 | 2.413 | 3.406 | 599592 | 265 | NVIDIA L4 |
+| `d128_L4_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9869 | 2.395 | 3.406 | 599592 | 280 | NVIDIA L4 |
 | `d64_L3_H4_aux0_pos0_blk0_ord0_seed42` | completed | 58 | 46 | 1.0036 | 2.493 | 3.406 | 127592 | 236 | NVIDIA L4 |
 | `d64_L3_H4_aux0_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 1.0037 | 2.497 | 3.406 | 127592 | 295 | NVIDIA L4 |
 | `d64_L3_H4_aux0_pos0_blk0_ord0_seed44` | completed | 58 | 46 | 1.0042 | 2.498 | 3.406 | 127592 | 242 | NVIDIA L4 |
@@ -17,10 +19,15 @@ Fase 1: preentrenamiento por enmascaramiento. Métricas calculadas solo en `val`
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9875 | 2.390 | 3.406 | 135336 | 152 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed45` | completed | 48 | 36 | 0.9898 | 2.403 | 3.406 | 135336 | 97 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk0_ord0_seed46` | completed | 102 | 90 | 0.9859 | 2.399 | 3.406 | 135336 | 206 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0p5_seed42` | completed | 75 | 63 | 0.9902 | 2.389 | 3.406 | 135336 | 365 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0p5_seed43` | completed | 47 | 35 | 0.9945 | 2.394 | 3.406 | 135336 | 211 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0p5_seed44` | completed | 42 | 30 | 0.9941 | 2.404 | 3.406 | 135336 | 155 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk10_ord0_seed42` | completed | 83 | 71 | 0.9871 | 2.391 | 3.406 | 135336 | 343 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos0_blk10_ord0_seed43` | completed | 100 | 88 | 0.9858 | 2.383 | 3.406 | 135336 | 424 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk10_ord0_seed44` | running | 68 | 67 | 0.9876 |  |  |  |  | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk10_ord0_seed44` | completed | 88 | 76 | 0.9864 | 2.388 | 3.406 | 135336 | 394 | NVIDIA L4 |
 | `d64_L3_H4_aux1_pos1_blk0_ord0_seed42` | completed | 75 | 63 | 0.9854 | 2.379 | 3.406 | 138088 | 337 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos1_blk0_ord0_seed43` | completed | 72 | 60 | 0.9850 | 2.370 | 3.406 | 138088 | 334 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos1_blk0_ord0_seed44` | completed | 58 | 46 | 0.9868 | 2.378 | 3.406 | 138088 | 282 | NVIDIA L4 |
 | `d64_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9872 | 2.398 | 3.406 | 168808 | 176 | NVIDIA L4 |
 | `d64_L4_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9872 | 2.394 | 3.406 | 168808 | 316 | NVIDIA L4 |
 | `d64_L4_H4_aux1_pos0_blk0_ord0_seed44` | completed | 58 | 46 | 0.9887 | 2.405 | 3.406 | 168808 | 258 | NVIDIA L4 |
