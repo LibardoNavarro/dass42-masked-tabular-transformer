@@ -43,11 +43,14 @@ Duración sugerida: 4 a 5 minutos, 6 diapositivas. Ajustar al tiempo que asigne 
 
 - AdamW, *dropout* 0,1, decaimiento de pesos, recorte de gradiente y parada temprana (Sesión 1).
 - Criterio de parada fijado de antemano: entropía cruzada en celdas ocultas sobre las 12 máscaras congeladas de validación.
-- Modelo pequeño: 135 336 parámetros. Cada corrida tarda entre 2 y 4 minutos en una GPU L4 de Colab.
+- Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab.
 - Cinco semillas: entropía cruzada 0,9877 ± 0,0014. Se informa la media y la dispersión, no el mejor caso.
-- Figura: `figures/07_curvas_preentrenamiento.png`.
+- **Sin sobreajuste en el punto de parada.** El mismo modelo evaluado en `train` y en `val` difiere poco: entropía cruzada +0,0083 ± 0,0007 (0,8 %) y error del puntaje +0,021 ± 0,002 puntos (0,9 %).
+- En las 12 épocas posteriores a la mejor, la pérdida de `val` no sube en ninguna semilla. La parada temprana se activó por oscilaciones, no por memorización.
+- Más datos ayudan poco: con 3 022, 6 044, 12 088 y 24 176 personas el error en `val` es 2,458, 2,431, 2,409 y 2,397 puntos. Rendimientos decrecientes.
+- Figuras: `figures/07_curvas_preentrenamiento.png` y `figures/12_brecha_generalizacion.png`. De respaldo: `figures/13_curva_aprendizaje_datos.png`.
 
-**Conexión con el curso:** regularización y parada temprana, y uso de varias semillas (Sesión 1).
+**Conexión con el curso:** regularización, parada temprana, sobreajuste y uso de varias semillas (Sesión 1).
 
 ## Diapositiva 5. Resultado principal
 
@@ -58,31 +61,32 @@ Figura: `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error
 | Situación | Modelo | Prorrateo |
 |---|---|---|
 | Falta el 20 % al azar | 0,8 a 1,0 | 0,9 a 1,2 |
-| Falta el 75 % al azar | 2,9 a 3,2 | 4,0 a 4,8 |
+| Falta el 75 % al azar | 2,90 a 3,15 | 4,0 a 4,8 |
 | Solo se respondieron 10 preguntas | 3,4 a 3,7 | 4,5 a 5,1 |
 | Falta toda la subescala de Depresión | 5,6 | 10,5 |
 | Falta toda la subescala de Ansiedad | 4,1 | 8,3 |
 | Falta toda la subescala de Estrés | 3,7 | 8,7 |
 
 - El umbral clínico es de 2 puntos. El modelo queda por debajo cuando falta hasta el 40 % al azar; no cuando falta una subescala completa.
-- Honestidad en la comparación: frente a una referencia más exigente (prorrateo global), cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,6 frente a 6,5), pero deja dentro del umbral al mismo porcentaje de personas (23 % frente a 24 %).
+- Honestidad en la comparación: frente a una referencia más exigente (prorrateo global), cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,58 frente a 6,45), pero deja dentro del umbral al mismo porcentaje de personas (24,1 % en ambos casos).
 
 **Tres comprobaciones que se pueden mencionar si hay tiempo** (3 semillas cada una):
 
-- Viendo solo los 42 ítems, igual que el prorrateo, el modelo sigue ganando: 2,50 frente a 3,41 puntos de error medio. La mejora no se debe a que tenga más información.
-- Un modelo cuatro veces más grande no reduce el error (2,40 en todos los tamaños). Se conserva el pequeño.
-- Dar al modelo la posición en que se presentó cada pregunta ayuda solo en el escenario de abandono, y poco (0,05 puntos).
+- Viendo solo los 42 ítems, igual que el prorrateo, el modelo sigue ganando: 2,50 frente a 3,41 puntos de error medio. Conserva el 90 % de la ventaja: la mayor parte de la mejora no se debe a la información adicional.
+- Un modelo cuatro veces más grande no reduce el error (2,40 en todos los tamaños). Se conserva el pequeño por parsimonia.
+- Dar al modelo la posición en que se presentó cada pregunta ayuda solo en el escenario de abandono, y poco (0,045 puntos, menos del 2 %).
 
 ## Diapositiva 6. Qué mira el modelo, límites y siguiente paso
 
 **Mensaje:** la atención es coherente con la estructura del cuestionario, pero no es una explicación causal.
 
 - Figuras: `figures/10_mapa_atencion_capa1.png` y `figures/11_mapa_atencion_capa3.png`.
-- En la primera capa, cada pregunta atiende entre 3 y 4 veces más a las de su propia subescala; los pesos más altos unen pares de preguntas de enunciado casi equivalente. En la última capa la atención es casi uniforme.
+- En la primera capa, cada pregunta atiende entre 3,3 y 4,2 veces más a las de su propia subescala; los pesos más altos unen pares de preguntas de enunciado casi equivalente. En la última capa esa preferencia se atenúa (entre 1,1 y 1,5 veces), pero no desaparece.
 - **Advertencia que debe decirse literalmente:** mayor atención significa mayor peso en esa operación, no una prueba de importancia causal.
 
 **Límites que conviene decir antes de que los pregunten:**
 
+- **El más importante para un uso clínico: sesgo hacia el centro de la escala.** El modelo sobreestima los puntajes bajos y subestima los altos. En el nivel extremadamente severo subestima 1,0 punto cuando quedan ítems de la subescala y 4,2 puntos cuando falta completa. Afecta justo a las personas de mayor interés clínico.
 - Todas las cifras son de validación; `test` se evalúa una sola vez al final.
 - Las máscaras son simuladas. En un cuestionario real, omitir una pregunta puede depender de lo que la persona habría respondido.
 - La dispersión entre semillas mide la estabilidad del entrenamiento, no la incertidumbre por persona; los intervalos de confianza son parte de la evaluación final.
@@ -101,8 +105,11 @@ Figura: `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error
 | ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. |
 | ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. |
 | ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. |
-| ¿Cuánto costó entrenar? | Cada modelo base tarda entre 2 y 4 minutos en una GPU L4 de Colab. Las 26 corridas del estudio suman 114 minutos de entrenamiento. |
-| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños con tres semillas cada uno. El error del puntaje fue el mismo (2,40 puntos); la regla fijada de antemano era conservar el más pequeño si la ventaja no superaba el ruido entre semillas. |
+| ¿Cuánto costó entrenar? | Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab. Las 26 corridas del estudio suman 114 minutos de entrenamiento; las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4. |
+| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un 30 % sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. |
+| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube en las 12 épocas posteriores a la mejor en ninguna semilla. |
+| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. |
+| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. |
 
 ## Referencias para citar
 

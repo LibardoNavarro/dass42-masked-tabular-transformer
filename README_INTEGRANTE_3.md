@@ -16,12 +16,13 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `src/predict.py` | Carga de modelos guardados, predicción, evaluación, exportación y mapas de atención |
 | `src/pretrain_analysis.py` | Utilidades de análisis que leen `runs/`: matriz de MAE por semilla, escenario y subescala; medias por familia de escenarios; prorrateo global; porcentaje dentro del umbral de 2 puntos; resumen de atención por subescala |
 | `src/pretrain_plots.py` | Curvas, tablas y figuras a partir de `runs/` (no entrena) |
+| `src/generalization.py` | Análisis de generalización y sobreajuste, solo por inferencia: brecha entre `train` y `val` del mismo modelo, evolución antes y después de la mejor época, error por subgrupos de `val`. Guarda sus resultados en `runs/analysis/generalizacion.json` |
 | `tools/colab_sync.py` | Transferencia de código y corridas entre la máquina de control y un entorno de Colab (`push`, `pull`, `pull-live`) |
 | `tests/verify_integrante3.py` | Pruebas automáticas (no-fuga, pérdida solo en ocultos, reanudación exacta, reutilización) |
 | `runs/pretrain/<run_id>/` | Una carpeta por corrida con configuración, historial, checkpoints, métricas y predicciones |
 | `runs/INDEX.md` | Tabla generada con todas las corridas |
 | `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Cuaderno académico de la Fase 1: resultados, interpretación y límites. No reentrena: lee `runs/` |
-| `figures/07_…` a `figures/11_…` | Curvas de entrenamiento, MAE por escenario, dificultad por ítem y mapas de atención (primera y última capa) |
+| `figures/07_…` a `figures/13_…` | Curvas de entrenamiento, MAE por escenario, dificultad por ítem, mapas de atención (primera y última capa), brecha de generalización y curva de aprendizaje por tamaño de datos |
 | `docs/GUION_EXPOSICION_INTEGRANTE_3.md` | Guion de la parte 3 de la exposición |
 | `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
 
@@ -138,7 +139,7 @@ status.json           running | completed | failed; época; motivo de parada
 environment.json      versiones y hardware
 history.jsonl         una línea por época
 train.log             registro técnico
-checkpoints/last.pt   estado recuperable completo (modelo, optimizador, generadores aleatorios)
+checkpoints/last.pt   estado recuperable completo (modelo, optimizador, generadores aleatorios); véase la nota
 checkpoints/best.pt   pesos del mejor modelo en val
 val_metrics.json      métricas finales por escenario, con el prorrateo como referencia
 preds_val.npz         predicciones en val (formato común)
@@ -150,6 +151,8 @@ Al lanzar una corrida (`python3 -m src.pretrain ...` o `python3 -m src.run_queue
 2. Si quedó incompleta, se reanuda desde `last.pt`. En CPU, la prueba automática comprueba que se llega al mismo resultado que sin interrupción (identidad exacta de pesos). En GPU la reanudación continúa desde el mismo estado, pero no se garantiza identidad bit a bit, por el no determinismo de algunas operaciones de CUDA.
 3. Si no existe, se entrena desde cero.
 4. Repetir una corrida completa exige `--force-retrain`; la anterior se mueve a `runs/_archive/` y nunca se borra.
+
+**Nota sobre `last.pt` en corridas completas.** En las 36 corridas guardadas actualmente, el `last.pt` de una corrida *completa* contiene los pesos del mejor modelo (los mismos que `best.pt`), no los de la última época: el cierre del entrenamiento recargaba el mejor modelo antes de escribirlo por última vez. No afecta a ningún resultado ni a la reanudación de corridas incompletas, pero impide evaluar el modelo de la última época. El código ya no lo reescribe, de modo que las corridas futuras sí conservan esos pesos.
 
 Cambiar una condición experimental cambia el `run_id`, de modo que es otra corrida. `config.json` guarda la huella SHA-256 de `dass42_splits.npz`, `eval_masks.npz` y `dataset_metadata.json`, como prueba de que la corrida usó los artefactos congelados del Integrante 1.
 
@@ -166,7 +169,7 @@ Cambiar una condición experimental cambia el `run_id`, de modo que es otra corr
 
 El análisis completo, con sus límites, está en `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` (no reentrena: lee `runs/`). Todas las cifras son de `val`; `test` no se ha usado. El guion de la exposición de esta parte está en `docs/GUION_EXPOSICION_INTEGRANTE_3.md`.
 
-**Configuración final:** `d_model = 64`, 3 capas, 4 cabezas, 59 fichas, sin posición, muestreador del contrato, entropía cruzada (135 336 parámetros). Se compararon cuatro tamaños con tres semillas cada uno; ninguno redujo el error del puntaje, y por la regla fijada de antemano se conserva el más pequeño.
+**Configuración final:** `d_model = 64`, 3 capas, 4 cabezas, 59 fichas, sin posición, muestreador del contrato, entropía cruzada (135 336 parámetros). Se compararon cuatro tamaños (de 135 336 a 599 592 parámetros) con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (de 2,397 a 2,400 puntos en los cuatro tamaños). Se conserva el de 135 336 parámetros por parsimonia: a igualdad de error se prefiere el modelo con menos parámetros.
 
 **Modelos preentrenados para la Fase 2** (cargar con `load_run_model`; no reentrenar):
 
@@ -187,10 +190,10 @@ El presupuesto exacto de cada corrida (épocas, pasos, muestras vistas y segundo
 | Omisión aleatoria (MCAR) | 1,94 | 2,51 |
 | Abandono | 2,53 | 3,18 |
 | Subescala completa | 4,44 | 9,19 |
-| Bloque mixto | 1,68 | 2,10 |
+| Bloque mixto | 1,68 | 2,09 |
 | Todos | 2,40 | 3,41 |
 
-El error medio queda por debajo del umbral clínico de 2 puntos solo con omisión moderada. Con una subescala completa ausente está entre 3,7 y 5,6 puntos.
+El error medio queda por debajo del umbral clínico de 2 puntos solo con omisión moderada. Con una subescala completa ausente está entre 3,7 y 5,6 puntos. Sin los escenarios de subescala completa, la reducción frente al prorrateo es del 21 % (de 2,76 a 2,17 puntos).
 
 **Variantes declaradas** (3 semillas cada una, frente a la base con las mismas semillas; ninguna reemplaza al modelo base):
 
@@ -198,8 +201,20 @@ El error medio queda por debajo del umbral clínico de 2 puntos solo con omisió
 |---|---|---|
 | Solo-DASS | `d64_L3_H4_aux0_...` | Error medio 2,50 (base 2,40; prorrateo 3,41). La mayor parte de la ventaja no depende de TIPI ni de demografía |
 | Con posición `Q#I` | `d64_L3_H4_aux1_pos1_...` | Mejora solo en abandono (−0,045 puntos). Queda a decisión del equipo si se permite usar `Q#I` |
-| Con bloques completos (10 %) | `..._blk10_...` | −0,036 puntos en subescala completa, del orden del ruido entre semillas |
-| Con término ordinal (λ = 0,5) | `..._ord0p5_...` | Sin cambio en el error del puntaje |
+| Con bloques completos (10 %) | `..._blk10_...` | −0,036 puntos en subescala completa; mismo signo en las tres semillas, pero por debajo del doble del ruido de época (0,048). No distinguible |
+| Con término ordinal (λ = 0,5) | `..._ord0p5_...` | Sin cambio en el error del puntaje (−0,002, con signos mezclados) |
 
-**Trazabilidad.** Las 27 corridas (26 del estudio y una de prueba del circuito) están en `runs/pretrain/` y resumidas en `runs/INDEX.md`. Dos corridas se interrumpieron por la pérdida del entorno de Colab y se reanudaron desde su último punto de control. En 19 corridas el campo `code_commit` quedó como "desconocido" porque la copia enviada a Colab no incluía el historial de git; se corrigió durante la campaña. El modelo, la pérdida, el muestreador y el bucle de optimización no cambiaron entre corridas.
+**Generalización y sobreajuste** (sección 9 del cuaderno). El modelo rinde casi igual en personas nuevas que en las personas con las que se entrenó, y no hay señal de sobreajuste en el punto de parada.
+
+| Comprobación | Resultado |
+|---|---|
+| Brecha entre `train` y `val` del modelo base (5 semillas) | Entropía cruzada +0,0083 ± 0,0007 (0,8 %); error del puntaje +0,021 ± 0,002 puntos (0,9 %) |
+| Las 12 épocas posteriores a la mejor | La pérdida de `val` no sube en ninguna semilla ni configuración. La parada temprana se activó por oscilaciones de la validación, no por memorización |
+| Capacidad | Con `d_model = 128` el modelo ajusta mejor `train` y la brecha es un 30 % mayor (0,0111 frente a 0,0083), sin reducir el error en `val` |
+| Tamaño de los datos (3 semillas) | Con 3 022, 6 044, 12 088 y 24 176 filas el MAE en `val` es 2,458, 2,431, 2,409 y 2,397; la reducción frente al prorrateo va del 28 % al 30 %. Rendimientos decrecientes |
+| Subgrupos de `val` | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. El modelo acerca las estimaciones al centro de la escala: en el nivel extremadamente severo subestima 1,0 punto cuando quedan ítems de la subescala y 4,2 puntos cuando falta completa |
+
+El análisis es solo inferencia sobre los modelos guardados (salvo las 9 corridas de la curva por tamaño de datos). Se regenera con `python3 -m src.generalization` y queda en `runs/analysis/generalizacion.json`. Figuras: `figures/12_brecha_generalizacion.png` y `figures/13_curva_aprendizaje_datos.png`.
+
+**Trazabilidad.** Hay 36 corridas en `runs/pretrain/`, resumidas en `runs/INDEX.md`: 26 del estudio con todo `train`, 9 de la curva por tamaño de datos y una de prueba del circuito. Las 26 del estudio suman 114 minutos de entrenamiento en una GPU L4; las 9 de la curva, 32,5 minutos en una GPU T4, y ninguna de ellas se reanudó. Dos corridas del estudio se interrumpieron por la pérdida del entorno de Colab y se reanudaron desde su último punto de control. En 19 corridas el campo `code_commit` quedó como "desconocido" porque la copia enviada a Colab no incluía el historial de git; las corridas posteriores sí lo registran. El modelo, la pérdida, el muestreador y el bucle de optimización no cambiaron entre corridas.
 
