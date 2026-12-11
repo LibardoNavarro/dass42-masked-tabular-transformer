@@ -46,7 +46,7 @@ Duración sugerida: 4 a 5 minutos, 6 diapositivas. Ajustar al tiempo que asigne 
 - Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab.
 - Cinco semillas: entropía cruzada 0,9877 ± 0,0014. Se informa la media y la dispersión, no el mejor caso.
 - **Sin sobreajuste en el punto de parada.** El mismo modelo evaluado en `train` y en `val` difiere poco: entropía cruzada +0,0083 ± 0,0007 (0,8 %) y error del puntaje +0,021 ± 0,002 puntos (0,9 %).
-- En las 12 épocas posteriores a la mejor, la pérdida de `val` no sube en ninguna semilla. La parada temprana se activó por oscilaciones, no por memorización.
+- En las 12 épocas posteriores a la mejor, la pérdida de `val` no sube de forma apreciable en ninguna semilla. La parada temprana se activó por oscilaciones, no por memorización.
 - Más datos ayudan poco: con 3 022, 6 044, 12 088 y 24 176 personas el error en `val` es 2,458, 2,431, 2,409 y 2,397 puntos. Rendimientos decrecientes.
 - Figuras: `figures/07_curvas_preentrenamiento.png` y `figures/12_brecha_generalizacion.png`. De respaldo: `figures/13_curva_aprendizaje_datos.png`.
 
@@ -106,8 +106,8 @@ Figura: `figures/08_mae_por_escenario.png`. Cifras para decir en voz alta (error
 | ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. |
 | ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. |
 | ¿Cuánto costó entrenar? | Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab. Las 26 corridas del estudio suman 114 minutos de entrenamiento; las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4. |
-| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un 30 % sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. |
-| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube en las 12 épocas posteriores a la mejor en ninguna semilla. |
+| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. |
+| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. |
 | ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. |
 | ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. |
 

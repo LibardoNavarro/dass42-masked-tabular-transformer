@@ -209,8 +209,8 @@ El error medio queda por debajo del umbral clínico de 2 puntos solo con omisió
 | Comprobación | Resultado |
 |---|---|
 | Brecha entre `train` y `val` del modelo base (5 semillas) | Entropía cruzada +0,0083 ± 0,0007 (0,8 %); error del puntaje +0,021 ± 0,002 puntos (0,9 %) |
-| Las 12 épocas posteriores a la mejor | La pérdida de `val` no sube en ninguna semilla ni configuración. La parada temprana se activó por oscilaciones de la validación, no por memorización |
-| Capacidad | Con `d_model = 128` el modelo ajusta mejor `train` y la brecha es un 30 % mayor (0,0111 frente a 0,0083), sin reducir el error en `val` |
+| Las 12 épocas posteriores a la mejor | La pérdida de `val` no sube de forma apreciable en ninguna corrida (la mayor subida es de 0,0002). La parada temprana se activó por oscilaciones de la validación, no por memorización |
+| Capacidad | Con `d_model = 128` el modelo ajusta mejor `train` y la brecha es un tercio mayor (0,0111 frente a 0,0083), sin reducir el error en `val` |
 | Tamaño de los datos (3 semillas) | Con 3 022, 6 044, 12 088 y 24 176 filas el MAE en `val` es 2,458, 2,431, 2,409 y 2,397; la reducción frente al prorrateo va del 28 % al 30 %. Rendimientos decrecientes |
 | Subgrupos de `val` | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. El modelo acerca las estimaciones al centro de la escala: en el nivel extremadamente severo subestima 1,0 punto cuando quedan ítems de la subescala y 4,2 puntos cuando falta completa |
 
