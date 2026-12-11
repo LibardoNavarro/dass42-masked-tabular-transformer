@@ -42,11 +42,20 @@ Atención(Q, K, V) = softmax(QKᵀ / √d_k) · V
 
 ## 4. Entrenamiento corto y estable
 
-![w:820](../../figures/07_curvas_preentrenamiento.png)
+![w:820](../../figures/07_curvas_semilla_42.png)
 
 - AdamW, tasa 5·10⁻⁴, *dropout* 0,1, decaimiento de pesos, recorte de gradiente
 - Máscaras nuevas en cada lote; parada temprana (paciencia 12) sobre `val`
 - 5 semillas: entropía cruzada 0,9877 ± 0,0014 · 135 336 parámetros · 97 a 206 s por modelo
+
+---
+
+## 4b. Respaldo: validación de las cinco semillas
+
+![w:860](../../figures/07_curvas_preentrenamiento.png)
+
+- Las cinco semillas recorren la misma trayectoria
+- Difieren en cuándo se detuvo cada una: mejor época entre la 36 y la 90
 
 ---
 

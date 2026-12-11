@@ -21,12 +21,24 @@ $$\hat{S}_c = \sum_{j \in c \cap \text{obs}} q_j + \sum_{j \in c \cap \text{mask
 ```text
 ├── Propuesta_Proyecto_Final.md     # Propuesta formal, metodología, métricas y división para 5 integrantes
 ├── README_INTEGRANTE_1.md          # Contrato de datos, máscaras y snippets de inicio rápido para el equipo
+├── README_INTEGRANTE_3.md          # Contrato del Tabular Transformer, formato de predicciones y resultados de la Fase 1
+├── AGENTS.md                       # Reglas del repositorio para asistentes de código
 ├── requirements.txt                # Dependencias de Python por módulo
 ├── src/
 │   ├── constants.py                # Clave oficial DASS-42, cortes clínicos, reglas de limpieza y SEED=42
 │   ├── data_pipeline.py            # Limpieza auditable, splits estratificados 70/15/15, prorrateo y ensamblaje
 │   ├── masking.py                  # 12 máscaras congeladas (MCAR, abandono Q#I, bloques) + sampler dinámico
-│   └── eda_plots.py                # Generación reproducible de las 6 figuras del EDA
+│   ├── eda_plots.py                # Generación reproducible de las 6 figuras del EDA
+│   ├── features.py                 # (Int. 3) Entradas de los modelos neuronales a partir de los splits
+│   ├── models/
+│   │   └── tabular_transformer.py  # (Int. 3) Modelo, valor esperado, ensamblaje de puntajes y pérdida enmascarada
+│   ├── pretrain.py                 # (Int. 3) Entrenamiento de la Fase 1 con reanudación automática
+│   ├── runs.py                     # (Int. 3) Identificador, huella y persistencia de cada corrida
+│   ├── run_queue.py                # (Int. 3) Ejecuta en orden las corridas de experiments/queue/
+│   ├── predict.py                  # (Int. 3) Carga de modelos, predicción, evaluación y mapas de atención
+│   ├── pretrain_analysis.py        # (Int. 3) Tablas de análisis a partir de runs/
+│   ├── pretrain_plots.py           # (Int. 3) Figuras a partir de runs/
+│   └── generalization.py           # (Int. 3) Análisis de generalización y sobreajuste (solo inferencia)
 ├── data/
 │   └── processed/                  # Artefactos congelados compartidos (listos tras git clone)
 │       ├── dass42_splits.npz       # Splits limpios train (24,176) / val (5,183) / test (5,178) para NumPy/PyTorch
@@ -35,11 +47,27 @@ $$\hat{S}_c = \sum_{j \in c \cap \text{obs}} q_j + \sum_{j \in c \cap \text{mask
 │       ├── train.csv               # Split train en CSV para pandas / scikit-learn / LightGBM
 │       ├── val.csv                 # Split val en CSV
 │       └── test.csv                # Split test en CSV (usar una sola vez al final)
+├── experiments/
+│   └── queue/                      # (Int. 3) Una corrida declarada por archivo JSON
+├── runs/
+│   ├── INDEX.md                    # (Int. 3) Tabla generada con todas las corridas
+│   ├── pretrain/<corrida>/         # (Int. 3) Configuración, historial, pesos, métricas y predicciones de cada corrida
+│   └── analysis/                   # (Int. 3) Resultados del análisis de generalización
 ├── notebooks/
-│   └── 01_integrante1_eda_limpieza_y_mascaramiento.ipynb
-├── figures/                        # 6 figuras en alta resolución (180 DPI) listas para exposición
+│   ├── 00_colab_ejecucion_manual.ipynb                       # (Int. 3) Ejecuta la cola de corridas en Google Colab
+│   ├── 01_integrante1_eda_limpieza_y_mascaramiento.ipynb
+│   └── 03_integrante3_transformer_preentrenamiento.ipynb     # (Int. 3) Resultados y análisis de la Fase 1; no entrena
+├── figures/                        # 01–06: EDA (Int. 1, 180 DPI) · 07–13: preentrenamiento (Int. 3)
+├── docs/
+│   ├── ACUERDOS_DE_EQUIPO.md       # Acuerdos de trabajo propuestos para el equipo
+│   ├── REPRODUCIBILIDAD.md         # (Int. 3) Cómo verificar, regenerar resultados y reentrenar
+│   ├── COLAB_CONECTOR.md           # (Int. 3) Cómo se ejecutaron los entrenamientos en Colab
+│   └── presentacion/               # Plantilla común de diapositivas y material de cada parte
+├── tools/
+│   └── colab_sync.py               # (Int. 3) Transferencia de código y corridas con un entorno de Colab
 └── tests/
-    └── verify_integrante1.py       # Batería de 7 verificaciones automáticas (integridad y cero fuga)
+    ├── verify_integrante1.py       # Batería de 7 verificaciones automáticas (integridad y cero fuga)
+    └── verify_integrante3.py       # (Int. 3) 11 verificaciones del modelo y la persistencia
 ```
 
 ---

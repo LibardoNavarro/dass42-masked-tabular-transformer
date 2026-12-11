@@ -44,10 +44,10 @@ Duración sugerida: 7 a 8 minutos, 8 diapositivas. Si el tiempo es menor, las di
 - Optimizador AdamW, tasa de aprendizaje 5·10⁻⁴ constante, decaimiento de pesos 0,01, *dropout* 0,1, recorte de gradiente a 1,0, lotes de 256 (Sesión 1).
 - En cada lote se sortean máscaras nuevas: el modelo nunca ve dos veces a la misma persona con las mismas respuestas ocultas. Actúa como regularización.
 - Parada temprana con paciencia de 12 épocas y un máximo de 150. Criterio fijado de antemano: entropía cruzada en celdas ocultas sobre las 12 máscaras congeladas de validación.
-- Curvas (figura): la pérdida de entrenamiento y la de validación bajan juntas y forman una meseta. La mejor época está entre la 36 y la 90 según la semilla, lejos del máximo.
+- Curvas (figura, semilla 42): la pérdida de entrenamiento y la de validación bajan juntas en las diez primeras épocas y después muy despacio. El círculo marca la mejor época (la 63) y la franja gris, las 12 épocas de paciencia que se descartan. La mejor época está entre la 36 y la 90 según la semilla, lejos del máximo.
 - Cinco semillas: entropía cruzada 0,9877 ± 0,0014. El modelo acierta la respuesta exacta en el 56 % de las celdas ocultas (hay cuatro opciones de respuesta).
 - Modelo pequeño: 135 336 parámetros. Cada modelo base tardó entre 97 y 206 segundos en una GPU L4 de Colab.
-- Figura: `figures/07_curvas_preentrenamiento.png`.
+- Figura: `figures/07_curvas_semilla_42.png`. De respaldo (diapositiva 4b): `figures/07_curvas_preentrenamiento.png`, con la validación de las cinco semillas superpuestas; todas recorren la misma trayectoria y difieren en cuándo se detuvo cada una. El cuaderno tiene además una figura por semilla (`figures/07_curvas_semilla_43.png` a `_46.png`).
 
 **Conexión con el curso:** AdamW, regularización, parada temprana y uso de varias semillas (Sesión 1).
 

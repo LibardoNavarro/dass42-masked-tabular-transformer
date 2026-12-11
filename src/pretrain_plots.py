@@ -392,6 +392,91 @@ def plot_training_curves(run_dirs: Sequence, labels: Optional[Sequence[str]] = N
     return fig
 
 
+def _curve_series(run_dir):
+    """Épocas, CE de entrenamiento, CE de validación y mejor época de una corrida."""
+    hist = load_history(run_dir)
+    ep = [h["epoch"] for h in hist]
+    tr = [h.get("train_ce", h.get("train_loss", math.nan)) for h in hist]
+    va = [h.get("val_ce_mean", math.nan) for h in hist]
+    return ep, tr, va, _best_epoch(run_dir, hist)
+
+
+def plot_training_curve_single(run_dir, label: Optional[str] = None, out_path=None, zoom_from: int = 10):
+    """Curvas de una sola corrida.
+
+    Izquierda: entropía cruzada de entrenamiento y de validación en todas las
+    épocas. Derecha: las mismas curvas desde la época `zoom_from`, donde la escala
+    permite ver la meseta; se marca la mejor época y se sombrean las épocas de
+    paciencia posteriores, que la parada temprana descarta.
+    """
+    plt = _plt()
+    run_dir = Path(run_dir)
+    ep, tr, va, best = _curve_series(run_dir)
+    lab = label or short_label(run_dir)
+    with plt.rc_context(_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
+        for ax, desde in ((axes[0], 1), (axes[1], zoom_from)):
+            sel = [i for i, e in enumerate(ep) if e >= desde]
+            xs = [ep[i] for i in sel]
+            ax.plot(xs, [tr[i] for i in sel], lw=1.6, color=COLOR_MODEL, label="Entrenamiento (con dropout y máscaras nuevas)")
+            ax.plot(xs, [va[i] for i in sel], lw=1.6, color=COLOR_PRORATE, label="Validación (12 escenarios congelados)")
+            if best is not None and best in ep:
+                j = ep.index(best)
+                if ep[-1] > best:
+                    ax.axvspan(best, ep[-1], color=COLOR_GRAY, alpha=0.10, lw=0, label="Épocas de paciencia (descartadas)")
+                ax.axvline(best, color=COLOR_GRAY, ls=":", lw=1)
+                if best >= desde:
+                    ax.plot([best], [va[j]], marker="o", ms=8, mfc="white", mec=COLOR_PRORATE, mew=2, zorder=5,
+                            label="Mejor época (modelo guardado)")
+            ax.set_xlabel("Época")
+            ax.set_ylabel("Entropía cruzada (celdas ocultas)")
+            ax.xaxis.get_major_locator().set_params(integer=True)
+        axes[0].set_title(f"{lab}: todas las épocas")
+        axes[1].set_title(f"{lab}: ampliación desde la época {zoom_from}")
+        handles, lbls = axes[1].get_legend_handles_labels()
+        fig.legend(handles, lbls, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.06))
+        fig.tight_layout(rect=(0, 0.10, 1, 1))
+    _save(fig, out_path)
+    return fig
+
+
+def plot_validation_overlay(run_dirs: Sequence, labels: Optional[Sequence[str]] = None, out_path=None,
+                            zoom_from: int = 10):
+    """Entropía cruzada de validación de varias corridas en una misma figura.
+
+    Izquierda: todas las épocas. Derecha: ampliación desde la época `zoom_from`,
+    con la mejor época de cada corrida marcada con un círculo.
+    """
+    plt = _plt()
+    run_dirs = [Path(rd) for rd in run_dirs]
+    labs = _labels(run_dirs, labels)
+    with plt.rc_context(_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.0))
+        for i, (rd, lab) in enumerate(zip(run_dirs, labs)):
+            ep, _, va, best = _curve_series(rd)
+            color = RUN_COLORS[i % len(RUN_COLORS)]
+            for ax, desde in ((axes[0], 1), (axes[1], zoom_from)):
+                sel = [k for k, e in enumerate(ep) if e >= desde]
+                ax.plot([ep[k] for k in sel], [va[k] for k in sel], lw=1.5, color=color, label=lab)
+                if best is not None and best in ep and best >= desde:
+                    ax.plot([best], [va[ep.index(best)]], marker="o", ms=8, mfc="white", mec=color, mew=2, zorder=5)
+        axes[0].set_title("Validación: todas las épocas")
+        axes[1].set_title(f"Validación: ampliación desde la época {zoom_from}")
+        for ax in axes:
+            ax.set_xlabel("Época")
+            ax.set_ylabel("Entropía cruzada (media de 12 escenarios)")
+            ax.xaxis.get_major_locator().set_params(integer=True)
+        handles, lbls = axes[1].get_legend_handles_labels()
+        from matplotlib.lines import Line2D
+
+        handles.append(Line2D([], [], marker="o", ms=8, mfc="white", mec=COLOR_GRAY, mew=2, ls="", color=COLOR_GRAY))
+        lbls.append("Mejor época de cada semilla")
+        fig.legend(handles, lbls, loc="lower center", ncol=min(len(lbls), 6), bbox_to_anchor=(0.5, -0.03))
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    _save(fig, out_path)
+    return fig
+
+
 def _scenario_axis(ax, names: Sequence[str]) -> None:
     ax.set_xticks(np.arange(len(names)))
     ax.set_xticklabels(names, rotation=35, ha="right")

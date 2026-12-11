@@ -22,9 +22,10 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `runs/pretrain/<run_id>/` | Una carpeta por corrida con configuración, historial, checkpoints, métricas y predicciones |
 | `runs/INDEX.md` | Tabla generada con todas las corridas |
 | `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Cuaderno académico de la Fase 1: resultados, interpretación y límites. No reentrena: lee `runs/` |
-| `figures/07_…` a `figures/13_…` | Curvas de entrenamiento, MAE por escenario, dificultad por ítem, mapas de atención (primera y última capa), brecha de generalización y curva de aprendizaje por tamaño de datos |
+| `figures/07_…` a `figures/13_…` | Curvas de entrenamiento (una figura por semilla, `07_curvas_semilla_42` a `_46`, y la validación de las cinco semillas, `07_curvas_preentrenamiento`), MAE por escenario, dificultad por ítem, mapas de atención (primera y última capa), brecha de generalización y curva de aprendizaje por tamaño de datos |
 | `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (8 diapositivas) |
 | `docs/presentacion/integrante3_guion.md` | Guion de la parte 3: qué decir en cada diapositiva y preguntas probables |
+| `docs/REPRODUCIBILIDAD.md` | Guía para verificar, regenerar los resultados sin entrenar y reentrenar los modelos, con las órdenes de cada condición experimental |
 | `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
 
 Verificación:
@@ -217,5 +218,5 @@ El error medio queda por debajo del umbral clínico de 2 puntos solo con omisió
 
 El análisis es solo inferencia sobre los modelos guardados (salvo las 9 corridas de la curva por tamaño de datos). Se regenera con `python3 -m src.generalization` y queda en `runs/analysis/generalizacion.json`. Figuras: `figures/12_brecha_generalizacion.png` y `figures/13_curva_aprendizaje_datos.png`.
 
-**Trazabilidad.** Hay 36 corridas en `runs/pretrain/`, resumidas en `runs/INDEX.md`: 26 del estudio con todo `train`, 9 de la curva por tamaño de datos y una de prueba del circuito. Las 26 del estudio suman 114 minutos de entrenamiento en una GPU L4; las 9 de la curva, 32,5 minutos en una GPU T4, y ninguna de ellas se reanudó. Dos corridas del estudio se interrumpieron por la pérdida del entorno de Colab y se reanudaron desde su último punto de control. En 19 corridas el campo `code_commit` quedó como "desconocido" porque la copia enviada a Colab no incluía el historial de git; las corridas posteriores sí lo registran. El modelo, la pérdida, el muestreador y el bucle de optimización no cambiaron entre corridas.
+**Trazabilidad.** Hay 36 corridas en `runs/pretrain/`, resumidas en `runs/INDEX.md`: 26 del estudio con todo `train`, 9 de la curva por tamaño de datos y una de prueba del circuito. Las 26 del estudio suman 114 minutos de entrenamiento en una GPU L4; las 9 de la curva, 32,5 minutos en una GPU T4, y ninguna de ellas se reanudó. Dos corridas del estudio se interrumpieron por la pérdida del entorno de Colab y se reanudaron desde su último punto de control. En 19 corridas el campo `code_commit` quedó como "desconocido" porque la copia enviada a Colab no incluía el historial de git; las posteriores guardan identificadores del historial de trabajo anterior a la publicación del repositorio, que no existen en el historial publicado. Ese campo no permite, por tanto, recuperar el código exacto de ninguna corrida. La comparabilidad se sostiene en la huella de datos y de configuración de cada corrida y en que el código publicado reproduce las métricas guardadas (sección 13 del cuaderno y `docs/REPRODUCIBILIDAD.md`). El modelo, la pérdida, el muestreador y el bucle de optimización no cambiaron entre corridas.
 
