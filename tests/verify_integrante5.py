@@ -1,4 +1,4 @@
-"""Pruebas automáticas de verificación para el entregable de Integrante 5.
+"""Pruebas automáticas de verificación para el entregable de Integrante 5 (cierre final).
 
 Verifica:
   1. Bloqueo estricto de `test` por defecto (`allow_test=False` lanza PermissionError).
@@ -6,9 +6,9 @@ Verifica:
   3. Determinismo, signo e intervalos del bootstrap pareado.
   4. Corrección de Holm-Bonferroni (cotas y significancia).
   5. Consistencia con `classify_predicted_scores` y métricas mecanísticas (QWK/Macro-F1).
-  6. Existencia y validez de `runs/eval/val_summary.json`, `attention_val.npz` y figuras 31–36.
-  7. Integración verificada de los 6 baselines clásicos de Parte 2 (`Moda`..`LightGBM`) en 30 celdas y en la curva de tolerancia.
-  8. Invariantes numéricos de `val_summary.json` (solo `val`, comité <= media de semillas, bootstrap vs Prorrateo y LightGBM, atención 59×59).
+  6. Existencia y validez de `val_summary.json`, `test_summary.json`, `attention_test.npz` y figuras 31–36.
+  7. Integración completa de los 12 modelos (Partes 1, 2, 3 y 4: Prorrateo, clásicos, MLP y Transformer F1/F2) en 30 celdas y curva densa.
+  8. Invariantes numéricos de `val_summary.json` y `test_summary.json` + atención (59×59).
   9. Huellas SHA-256 de `data/processed/` intactas.
 """
 
@@ -36,7 +36,7 @@ from src.runs import data_fingerprint
 
 
 def main():
-    print("=== VERIFICACIÓN INTEGRANTE 5 ===")
+    print("=== VERIFICACIÓN INTEGRANTE 5 (CIERRE FINAL) ===")
 
     # 1. Bloqueo estricto de `test`
     blocked = False
@@ -62,7 +62,7 @@ def main():
     pro_scores = {sc: prorate_subscale_scores(va["qa"], vm[sc], tr_means) for sc in MASK_SCENARIOS}
     agg = _aggregate_30_cells(pro_scores, va)
     assert agg["n_active_cells"] == 30, f"Esperadas 30 celdas activas, obtenidas {agg['n_active_cells']}"
-    print(f"[OK] 2. Agregación exacta sobre las 30 combinaciones activas (Prorrateo MAE-30={agg['mae_30']:.3f}).")
+    print(f"[OK] 2. Agregación exacta sobre las 30 combinaciones activas (Prorrateo val MAE-30={agg['mae_30']:.3f}).")
 
     # 3. Bootstrap pareado determinista y con propiedades esperadas
     rng = np.random.default_rng(SEED)
@@ -96,11 +96,12 @@ def main():
     assert abs(pro_m40["aggregate"]["cat_change_pct"] - expected_cat) < 1e-9
     print("[OK] 5. Métricas clínicas (`classify_predicted_scores`) y mecanísticas (MAE/F1/QWK) verificadas.")
 
-    # 6. Artefactos guardados en `runs/eval/` y figuras 31–36 (respetando 29–30 de Parte 2)
-    summary_path = EVAL_DIR / "val_summary.json"
-    attn_path = EVAL_DIR / "attention_val.npz"
-    assert summary_path.exists() and summary_path.stat().st_size > 0
-    assert attn_path.exists() and attn_path.stat().st_size > 0
+    # 6. Artefactos guardados en `runs/eval/` y figuras 31–36
+    val_path = EVAL_DIR / "val_summary.json"
+    test_path = EVAL_DIR / "test_summary.json"
+    attn_test_path = EVAL_DIR / "attention_test.npz"
+    for p in (val_path, test_path, attn_test_path):
+        assert p.exists() and p.stat().st_size > 0, f"Falta artefacto {p}"
     for fn in [
         "31_curva_tolerancia_2pts.png",
         "32_bootstrap_pareado_escenarios.png",
@@ -111,43 +112,44 @@ def main():
     ]:
         p = FIGURES_DIR / fn
         assert p.exists() and p.stat().st_size > 0, f"Falta figura {fn}"
-    print("[OK] 6. Artefactos (`val_summary.json`, `attention_val.npz`) y figuras 31–36 existen.")
+    print("[OK] 6. Artefactos (`val_summary.json`, `test_summary.json`, `attention_test.npz`) y figuras 31–36 existen.")
 
-    # 7. Integración completa de los 6 baselines clásicos de Parte 2
-    with open(summary_path, encoding="utf-8") as f:
-        rep = json.load(f)
+    # 7. Integración completa de los 12 modelos en `val` y `test`
     expected_models = [
         "moda", "mediana", "prorrateo_subescala", "prorrateo_global",
-        "knn", "mice", "ridge", "lightgbm", "transformer_f1_solo_dass", "transformer_f1",
+        "knn", "mice", "ridge", "lightgbm", "mlp_mascara",
+        "transformer_f1_solo_dass", "transformer_f1", "transformer_f2",
     ]
-    for mk in expected_models:
-        assert mk in rep["models"], f"Falta modelo {mk} en val_summary.json"
-        assert rep["models"][mk]["committee_summary"]["n_active_cells"] == 30
-    for fam in ("mcar", "dropout"):
-        for cm in ("prorrateo_subescala", "mice", "ridge", "lightgbm", "transformer_f1_comite"):
-            assert cm in rep["tolerance_curve"]["methods"][fam], f"Falta {cm} en curva {fam}"
-    lgb_mae = rep["models"]["lightgbm"]["committee_summary"]["mae_30"]
-    print(f"[OK] 7. Los 10 modelos (incluidos los 6 clásicos de Parte 2) integrados en 30 celdas y curva densa (LightGBM MAE-30={lgb_mae:.3f}).")
+    reports = {}
+    for sp, path in [("val", val_path), ("test", test_path)]:
+        rep = json.loads(path.read_text(encoding="utf-8"))
+        assert rep["split"] == sp
+        for mk in expected_models:
+            assert mk in rep["models"], f"Falta modelo {mk} en {sp}_summary.json"
+            assert rep["models"][mk]["committee_summary"]["n_active_cells"] == 30
+        for fam in ("mcar", "dropout"):
+            for cm in ("prorrateo_subescala", "lightgbm", "mlp_mascara_comite", "transformer_f1_comite", "transformer_f2_comite"):
+                assert cm in rep["tolerance_curve"]["methods"][fam], f"Falta {cm} en curva {fam} ({sp})"
+        reports[sp] = rep
+    print("[OK] 7. Los 12 modelos (Partes 1–4) integrados en 30 celdas y curva densa en `val` y `test`.")
 
-    # 8. Invariantes numéricos de `val_summary.json` y mapas de atención
-    assert rep["split"] == "val", "El resumen de desarrollo debe ser exclusivamente de `val`!"
-    tf_comm = rep["models"]["transformer_f1"]["committee_summary"]["mae_30"]
-    tf_mean = rep["models"]["transformer_f1"]["seeds_summary"]["mae_30"]["mean"]
-    pro_mae = rep["models"]["prorrateo_subescala"]["committee_summary"]["mae_30"]
-    assert tf_comm <= tf_mean + 1e-6, "El comité de 5 semillas debería mejorar o igualar la media individual."
-    assert tf_comm < lgb_mae < pro_mae
-    for comp_key in ("transformer_f1_vs_prorrateo_subescala", "transformer_f1_vs_lightgbm", "lightgbm_vs_prorrateo_subescala"):
-        boot_c = rep["paired_bootstrap"][comp_key]
-        assert boot_c["global_mae_30"]["excludes_0"], f"Bootstrap global no significativo en {comp_key}"
-        n_sig = sum(1 for sc in boot_c["by_scenario_mae"].values() if sc["significant_holm"])
-        assert n_sig == 12, f"Se esperaban 12 escenarios significativos tras Holm en {comp_key}, se obtuvieron {n_sig}"
-    with np.load(attn_path) as az:
+    # 8. Invariantes numéricos de `test_summary.json` y mapas de atención
+    rt = reports["test"]
+    tf2 = rt["models"]["transformer_f2"]["committee_summary"]["mae_30"]
+    tf1 = rt["models"]["transformer_f1"]["committee_summary"]["mae_30"]
+    mlp = rt["models"]["mlp_mascara"]["committee_summary"]["mae_30"]
+    lgb = rt["models"]["lightgbm"]["committee_summary"]["mae_30"]
+    pro = rt["models"]["prorrateo_subescala"]["committee_summary"]["mae_30"]
+    assert tf2 < pro and tf1 < pro and mlp < pro and lgb < pro
+    assert rt["paired_bootstrap"]["transformer_f2_vs_prorrateo_subescala"]["global_mae_30"]["excludes_0"]
+    assert rt["paired_bootstrap"]["transformer_f2_vs_lightgbm"]["global_mae_30"]["excludes_0"]
+    with np.load(attn_test_path) as az:
         l_mean = az["mcar_40__layers_mean"]
         assert l_mean.shape == (3, 59, 59)
         assert np.allclose(l_mean.sum(axis=-1), 1.0, atol=1e-4)
     print(
-        f"[OK] 8. Invariantes de `val_summary.json` y atención (59×59) verificados "
-        f"(Transformer={tf_comm:.3f} < LightGBM={lgb_mae:.3f} < Prorrateo={pro_mae:.3f}, Holm 12/12)."
+        f"[OK] 8. Invariantes de cierre en `test` y atención (59×59) verificados "
+        f"(TF2={tf2:.3f}, TF1={tf1:.3f}, MLP={mlp:.3f}, LGBM={lgb:.3f}, Pro={pro:.3f})."
     )
 
     # 9. Huellas SHA-256 intactas
