@@ -9,6 +9,7 @@ Este documento define el **contrato compartido** de datos, particiones congelada
 * `data/processed/dass42_splits.npz` — Matrices NumPy limpias para `train` (`24,176`), `val` (`5,183`) y `test` (`5,178`).
 * `data/processed/train.csv`, `val.csv`, `test.csv` — Los mismos splits en CSV listos para `pandas` / `scikit-learn` / `LightGBM` / `XGBoost`.
 * `data/processed/eval_masks.npz` — **12 máscaras de evaluación congeladas** para `val` y `test`.
+* `data/processed/eval_masks_curve.npz` — **Rejilla densa complementaria (18 escenarios, 4 a 36 ítems ocultos)** para la curva exacta de tolerancia frente al umbral de 2 puntos (archivo aparte; no altera las huellas de `eval_masks.npz`).
 * `data/processed/dataset_metadata.json` — Auditoría completa de limpieza, estadísticos calculados **solo sobre `train`**, nombres de columnas y balance por split.
 * `figures/01_...` a `figures/06_...` — 6 figuras de EDA, limpieza, correlaciones, sesgos y máscaras listas para la exposición.
 * `notebooks/01_integrante1_eda_limpieza_y_mascaramiento.ipynb` — Cuaderno reproducible de principio a fin.
@@ -91,16 +92,29 @@ genders = te["demo_cat"][:, 0]
 
 ---
 
-## 4. Reglas anti-fuga obligatorias para todo el equipo
-1. **No tocar `test` para elegir hiperparámetros ni época de parada:** usar exclusivamente `val` y `load_eval_masks("val")`.
+## 4. Reglas anti-fuga y decisiones de contrato cerradas
+
+1. **No tocar `test` para elegir hiperparámetros ni época de parada:** usar exclusivamente `val` y `load_eval_masks("val")` (o `load_curve_masks("val")` para la curva densa).
 2. **Ajustar imputadores y escaladores solo con `train`:** el archivo `dataset_metadata.json` incluye referencia de medias/modas/medianas calculadas solo sobre `train`.
-3. **No usar `Q1I..Q42I`, `Q1E..Q42E` ni `meta_*` como entradas del modelo base** (salvo en un experimento explícitamente declarado), y jamás predecir `y_*` desde `Q1A..Q42A` sin enmascarar.
+3. **Posición `Q#I` fuera del modelo base:** `Q1I..Q42I`, `Q1E..Q42E` y `meta_*` **no** entran al modelo base (solo se admiten en variantes explícitamente declaradas, como la variante `pos1` de Integrante 3). El escenario `dropout_k*` conserva su nombre porque corta la encuesta exactamente en el orden real en que el usuario vio las preguntas.
+4. **Regla única de redondeo para severidad y riesgo alto:** al evaluar categorías clínicas o % de cambio de categoría a partir de puntajes continuos $\hat{S}_c$, todos los modelos deben usar `classify_predicted_scores(scores)` (que aplica `round_predicted_scores`: `np.rint` acotado a `[0, 42]` antes de los cortes oficiales DASS-42).
+5. **Tratamiento de respuestas constantes (*straight-liners*):** tras los filtros de calidad (`VCL6=VCL9=VCL12=0`, `age ∈ [13, 90]`, `testelapse >= 42 s`), sobreviven **161 filas (0.47%)** con las 42 respuestas idénticas (`77` todo `0` = totalmente sano, `74` todo `3` = extremo severo, `5` todo `1`, `5` todo `2`). Se conservan deliberadamente porque aprobaron los controles de lectura y tiempo, y recortar los extremos `0` y `3` introduciría sesgo artificial en la cola clínica.
+6. **Separación de columnas en los CSV (`train.csv`, `val.csv`, `test.csv`):** los CSV congelados no se alteran para preservar trazabilidad; quienes los carguen con `pandas` deben separar explícitamente:
+   * **Entradas permitidas del modelo base (59):** `Q1A..Q42A` (aplicando la máscara!), `TIPI1..TIPI10`, `age`, `familysize`, `gender`, `education`, `urban`, `engnat`, `married`.
+   * **Objetivos (solo evaluación/supervisión, 9):** `y_score_depression`, `y_score_anxiety`, `y_score_stress`, `y_sev_*`, `y_high_risk_*`.
+   * **Metadatos y orden (prohibidos como entrada del modelo base, 45):** `orig_row_id`, `meta_country`, `meta_testelapse`, `Q1I..Q42I`.
 
 ---
 
-## 5. Cómo regenerar y verificar todo desde cero
+## 5. Cómo verificar y usar la rejilla densa
 ```bash
-python3 -m src.data_pipeline
-python3 -m src.eda_plots
 python3 tests/verify_integrante1.py
 ```
+Para cargar la rejilla densa (9 niveles MCAR `curve_mcar_m04..m36` + 9 niveles de abandono real `curve_dropout_k38..k06`):
+```python
+from src import load_curve_masks, classify_predicted_scores
+
+curve_val = load_curve_masks("val")     # 18 máscaras booleanas (True = oculto)
+# sev_hat, hr_hat = classify_predicted_scores(y_hat_scores)
+```
+*(No regenerar `data/processed/dass42_splits.npz`, `eval_masks.npz` ni `dataset_metadata.json`, pues sus huellas SHA-256 ya están registradas en todas las corridas de `runs/`.)*

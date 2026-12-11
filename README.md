@@ -43,6 +43,7 @@ $$\hat{S}_c = \sum_{j \in c \cap \text{obs}} q_j + \sum_{j \in c \cap \text{mask
 │   └── processed/                  # Artefactos congelados compartidos (listos tras git clone)
 │       ├── dass42_splits.npz       # Splits limpios train (24,176) / val (5,183) / test (5,178) para NumPy/PyTorch
 │       ├── eval_masks.npz          # 12 escenarios de máscaras congeladas para val y test (True = oculto)
+│       ├── eval_masks_curve.npz    # Rejilla densa complementaria (18 escenarios, 4..36 ítems ocultos) para curva de tolerancia
 │       ├── dataset_metadata.json   # Auditoría de limpieza y estadísticos calculados solo en train
 │       ├── train.csv               # Split train en CSV para pandas / scikit-learn / LightGBM
 │       ├── val.csv                 # Split val en CSV
@@ -93,19 +94,19 @@ Consulta [**README_INTEGRANTE_1.md**](README_INTEGRANTE_1.md) para ver los fragm
 
 | Integrante | Rol | Estado |
 |---|---|---|
-| **Integrante 1** | Datos, limpieza, EDA, partición sin fuga y motor de enmascaramiento | Completado y verificado |
+| **Integrante 1** | Datos, limpieza, EDA, partición sin fuga y motor de enmascaramiento | Completado, verificado (9 pruebas) y con diapositivas (`README_INTEGRANTE_1.md`) |
 | **Integrante 2** | Líneas base clínicas (Prorrateo) y ML clásico (Ridge, LightGBM) | Pendiente |
-| **Integrante 3** | Tabular Transformer y preentrenamiento autosupervisado (Fase 1) | Entregado en la rama de trabajo, pendiente de revisión del equipo (ver `README_INTEGRANTE_3.md`) |
+| **Integrante 3** | Tabular Transformer y preentrenamiento autosupervisado (Fase 1) | Integrado en `main` (`README_INTEGRANTE_3.md`) |
 | **Integrante 4** | Baseline MLP con máscara, ajuste Fase 2 y ablaciones (5 semillas) | Pendiente |
 | **Integrante 5** | Evaluación estadística (*bootstrap* 95%), mapas de atención y exposición | Pendiente |
 
-### Decisiones y pendientes por integrante (propuesta del Integrante 3)
+### Decisiones y pendientes por integrante
 
-La siguiente tabla es una propuesta abierta a revisión del equipo, derivada de una revisión del repositorio. Recoge lo que cada integrante debe definir o resolver para que las comparaciones finales sean justas y reproducibles.
+La siguiente tabla recoge lo que cada integrante debe definir o resolver para que las comparaciones finales sean justas y reproducibles.
 
-| Integrante | Debe definir o resolver |
+| Integrante | Estado / Debe definir o resolver |
 |---|---|
-| **Integrante 1** | Si la posición `Q#I` de los ítems observados puede usarse como entrada (o, en su defecto, renombrar el escenario de abandono); una rejilla densa de máscaras para la curva de tolerancia; un redondeo único para severidad y riesgo alto; separar entradas y objetivos en los CSV; corregir las cifras de correlación de la propuesta; documentar el tratamiento de respuestas descuidadas |
+| **Integrante 1** | **Resuelto (`README_INTEGRANTE_1.md`):** `Q#I` queda fuera del modelo base (solo variantes declaradas); rejilla densa creada aparte en `data/processed/eval_masks_curve.npz` (18 escenarios, sin alterar `eval_masks.npz`); regla única de redondeo implementada en `classify_predicted_scores` (`np.rint` + clip `0..42`); separación explícita de columnas CSV documentada; cifras de correlación corregidas en la propuesta (93,4 % y mediana 0,419); criterio sobre *straight-liners* (161 filas, 0,47 %) documentado |
 | **Integrante 2** | Prorrateo global además del prorrateo por subescala; un imputador multivariado fuerte; LightGBM entrenado con las mismas máscaras dinámicas; variantes con y sin TIPI y demografía; presupuesto de búsqueda de hiperparámetros |
 | **Integrante 3** | Interfaz del modelo; formato común de predicciones; variantes declaradas con posición y solo-DASS; checkpoints con el presupuesto de cómputo registrado |
 | **Integrante 4** | Adelantar el MLP a la semana 2; ablación con presupuesto de cómputo igualado; definir quién ensambla el comité de semillas |

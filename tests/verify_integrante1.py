@@ -23,13 +23,19 @@ from src.data_pipeline import (
     load_processed_splits,
     compute_subscale_scores,
     classify_severity,
+    round_predicted_scores,
+    classify_predicted_scores,
     reconstruct_subscale_scores,
     prorate_subscale_scores,
 )
 from src.masking import (
     MASK_SCENARIOS,
+    CURVE_MASKED_COUNTS,
+    CURVE_SCENARIOS,
     load_eval_masks,
     generate_eval_masks,
+    load_curve_masks,
+    generate_curve_masks,
     sample_training_masks,
     apply_mask_to_qa,
 )
@@ -42,6 +48,7 @@ def main():
     required_files = [
         PROCESSED_DIR / "dass42_splits.npz",
         PROCESSED_DIR / "eval_masks.npz",
+        PROCESSED_DIR / "eval_masks_curve.npz",
         PROCESSED_DIR / "dataset_metadata.json",
         PROCESSED_DIR / "train.csv",
         PROCESSED_DIR / "val.csv",
@@ -148,6 +155,32 @@ def main():
     pro_bdep = prorate_subscale_scores(va["qa"], load_eval_masks("val")["block_dep_100"], tr_means)
     assert np.allclose(pro_bdep[:, 0], tr_means[0]) and np.allclose(pro_bdep[:, 1:], va["y_scores"][:, 1:])
     print(f"[OK] 7. reconstruct_subscale_scores() y prorate_subscale_scores() verificados (MAE mcar_20={mae_20.round(2).tolist()}).")
+
+    # 8. Regla única de redondeo para severidad y riesgo alto
+    sample_cont = np.array([[-0.6, 7.6, 25.4], [20.6, 14.6, 43.2]], dtype=np.float64)
+    rnd = round_predicted_scores(sample_cont)
+    assert np.array_equal(rnd, np.array([[0, 8, 25], [21, 15, 42]], dtype=np.int16))
+    sev_p, hr_p = classify_predicted_scores(sample_cont)
+    assert np.array_equal(sev_p, np.array([[0, 1, 2], [3, 3, 4]], dtype=np.int8))
+    assert np.array_equal(hr_p, np.array([[0, 0, 0], [1, 1, 1]], dtype=np.int8))
+    sev_exact, hr_exact = classify_predicted_scores(va["y_scores"].astype(np.float64))
+    assert np.array_equal(sev_exact, va["y_sev"]) and np.array_equal(hr_exact, va["y_high_risk"])
+    print("[OK] 8. round_predicted_scores() y classify_predicted_scores() verificados (regla única np.rint + clip 0..42).")
+
+    # 9. Rejilla densa complementaria (eval_masks_curve.npz) sin alterar eval_masks.npz
+    for sp_name, sp in [("val", va), ("test", te)]:
+        cmasks = load_curve_masks(sp_name)
+        assert set(cmasks.keys()) == set(CURVE_SCENARIOS), f"Escenarios de curva incompletos en {sp_name}"
+        recomp_c = generate_curve_masks(sp["qi"], seed=SEED, split_tag=sp_name)
+        for m_hidden in CURVE_MASKED_COUNTS:
+            sc_m = f"curve_mcar_m{m_hidden:02d}"
+            sc_d = f"curve_dropout_k{42 - m_hidden:02d}"
+            assert np.array_equal(cmasks[sc_m], recomp_c[sc_m])
+            assert np.array_equal(cmasks[sc_d], recomp_c[sc_d])
+            assert (cmasks[sc_m].sum(axis=1) == m_hidden).all()
+            assert (cmasks[sc_d].sum(axis=1) == m_hidden).all()
+            assert np.array_equal(cmasks[sc_d], sp["qi"] > (42 - m_hidden))
+    print(f"[OK] 9. Rejilla densa eval_masks_curve.npz verificada ({len(CURVE_SCENARIOS)} escenarios, 4..36 ítems ocultos).")
 
     print("\n>>> TODAS LAS PRUEBAS DE INTEGRANTE 1 PASARON CON ÉXITO <<<")
 

@@ -34,7 +34,7 @@ Usaremos el dataset real **Depression Anxiety Stress Scales Responses (DASS-42)*
 
 * **Tamaño crudo:** 39,775 participantes reales × 172 columnas.
 * **Variables principales:**
-  * **42 ítems DASS (`Q1A`–`Q42A`):** respuestas en escala Likert (1–4, reescaladas a 0–3 según Lovibond & Lovibond, 1995; 14 ítems por subescala). El EDA en `train` confirmó correlaciones reales y estructuradas (92.2% de los pares tienen $r \ge 0.30$, mediana $0.408$, sin columnas de ruido puro ni duplicados triviales).
+  * **42 ítems DASS (`Q1A`–`Q42A`):** respuestas en escala Likert (1–4, reescaladas a 0–3 según Lovibond & Lovibond, 1995; 14 ítems por subescala). El EDA en `train` limpio ($n = 24{,}176$) confirmó correlaciones reales y estructuradas (**93.4%** de los 861 pares tienen $r \ge 0.30$, mediana **$0.419$**, rango $[0.243, 0.812]$, sin columnas de ruido puro ni duplicados triviales).
   * **Metadatos de aplicación:** orden aleatorio real en que cada usuario vio cada pregunta (`Q1I`–`Q42I`) y tiempos por pregunta (`Q1E`–`Q42E`).
   * **Personalidad Big-Five (`TIPI1`–`TIPI10`):** 10 ítems en escala 1–7 con correlaciones reales frente a DASS (hasta $r = +0.59$ y $-0.53$).
   * **Demografía auxiliar:** `age`, `familysize`, `gender`, `education`, `urban`, `engnat`, `married`.
@@ -56,6 +56,8 @@ Todos los modelos se evalúan sobre exactamente las **mismas máscaras congelada
 3. **Omisión por bloque / subescala:** `block_dep_100`, `block_anx_100`, `block_str_100` (14/14 ítems de una subescala ocultos — donde el prorrateo queda indefinido) y `block_mixed_70` (10/14 de una subescala + 8/28 del resto).
 
 > *Verificación preliminar en `val`:* el **prorrateo** cruza el umbral de 2 puntos de MAE justo en `mcar_40` (Ansiedad = 2.05) y entre `dropout_k30` (1.55) y `dropout_k20` (2.69), y colapsa en `block_*_100` (MAE de 8.3 a 10.5 puntos), confirmando que los 12 escenarios están perfectamente calibrados alrededor de nuestra pregunta de investigación.
+>
+> *Rejilla densa complementaria:* adicionalmente, `data/processed/eval_masks_curve.npz` (archivo aparte, sin modificar `eval_masks.npz`) congela **18 escenarios** de 4 a 36 preguntas ocultas en pasos de 4 (9 niveles MCAR y 9 niveles de abandono real por `Q#I`) para trazar con precisión exacta la curva de tolerancia frente al umbral de 2 puntos. Para convertir puntajes continuos estimados a severidad y riesgo alto, todos los modelos usan la regla única `classify_predicted_scores` (`np.rint` acotado a `[0, 42]`).
 
 ---
 

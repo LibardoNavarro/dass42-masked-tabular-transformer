@@ -51,6 +51,14 @@ MASK_SCENARIOS = [
     "block_mixed_70",
 ]
 
+# Rejilla densa complementaria para trazar la curva exacta de tolerancia (umbral de 2 puntos).
+# Se guarda en `data/processed/eval_masks_curve.npz` SIN modificar `eval_masks.npz`.
+CURVE_MASKED_COUNTS = [4, 8, 12, 16, 20, 24, 28, 32, 36]
+CURVE_SCENARIOS = (
+    [f"curve_mcar_m{m:02d}" for m in CURVE_MASKED_COUNTS]
+    + [f"curve_dropout_k{42 - m:02d}" for m in CURVE_MASKED_COUNTS]
+)
+
 
 def _make_mcar_mask(n_rows: int, n_items: int, n_masked: int, rng: np.random.Generator) -> np.ndarray:
     """Genera máscara MCAR con exactamente `n_masked` ítems ocultos por fila."""
@@ -263,3 +271,62 @@ def apply_mask_to_qa(
     out = qa_values.astype(dtype, copy=True)
     out[mask] = fill_value
     return out
+
+
+def generate_curve_masks(
+    qi_order: np.ndarray,
+    seed: int = SEED,
+    split_tag: str = "test",
+) -> Dict[str, np.ndarray]:
+    """Genera la rejilla densa de 18 máscaras para la curva de tolerancia (4..36 ítems ocultos).
+
+    Cubre 9 niveles de omisión aleatoria (`curve_mcar_m04`..`m36`) y 9 niveles
+    equivalentes de abandono temprano por orden real `Q#I` (`curve_dropout_k38`..`k06`),
+    usando una semilla determinista independiente de `eval_masks.npz`.
+    """
+    n_rows, n_items = qi_order.shape
+    assert n_items == 42, f"Se esperaban 42 columnas en qi_order, se recibieron {n_items}"
+
+    offset = 5000 if split_tag == "val" else 6000 if split_tag == "test" else 7000
+    rng = np.random.default_rng(seed + offset)
+
+    masks: Dict[str, np.ndarray] = {}
+    for m_hidden in CURVE_MASKED_COUNTS:
+        masks[f"curve_mcar_m{m_hidden:02d}"] = _make_mcar_mask(n_rows, n_items, n_masked=m_hidden, rng=rng)
+    for m_hidden in CURVE_MASKED_COUNTS:
+        k_obs = n_items - m_hidden
+        masks[f"curve_dropout_k{k_obs:02d}"] = _make_dropout_mask(qi_order, k_observed=k_obs)
+
+    for name, m in masks.items():
+        assert m.shape == (n_rows, 42) and m.dtype == np.bool_
+        assert not m.all(axis=1).any() and m.any(axis=1).all()
+    return masks
+
+
+def save_curve_masks(
+    val_masks: Dict[str, np.ndarray],
+    test_masks: Dict[str, np.ndarray],
+    out_path: Path = PROCESSED_DIR / "eval_masks_curve.npz",
+) -> Path:
+    """Guarda la rejilla densa en `data/processed/eval_masks_curve.npz` (archivo aparte)."""
+    return save_eval_masks(val_masks, test_masks, out_path=out_path)
+
+
+def load_curve_masks(
+    split: str = "test",
+    path: Path = PROCESSED_DIR / "eval_masks_curve.npz",
+) -> Dict[str, np.ndarray]:
+    """Carga las 18 máscaras densas de la curva de tolerancia ('val' o 'test')."""
+    return load_eval_masks(split=split, path=path)
+
+
+if __name__ == "__main__":
+    from .data_pipeline import load_processed_splits
+
+    va_qi = load_processed_splits("val")["qi"]
+    te_qi = load_processed_splits("test")["qi"]
+    out = save_curve_masks(
+        generate_curve_masks(va_qi, seed=SEED, split_tag="val"),
+        generate_curve_masks(te_qi, seed=SEED, split_tag="test"),
+    )
+    print(f"Rejilla densa guardada en {out} ({len(CURVE_SCENARIOS)} escenarios para val y test).")

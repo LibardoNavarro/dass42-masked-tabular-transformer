@@ -85,6 +85,26 @@ def compute_high_risk(scores: np.ndarray) -> np.ndarray:
     return hr
 
 
+def round_predicted_scores(scores: np.ndarray) -> np.ndarray:
+    """Regla única del proyecto para llevar puntajes continuos estimados a enteros 0..42.
+
+    Usa redondeo al entero más cercano (`np.rint`, mitad al par) acotado a `[0, 42]`,
+    de modo que todos los modelos apliquen exactamente los mismos cortes clínicos DASS-42.
+    """
+    return np.clip(np.rint(np.asarray(scores, dtype=np.float64)), 0, 42).astype(np.int16)
+
+
+def classify_predicted_scores(scores: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Convierte puntajes estimados continuos `(N, 3)` en `(severidad_0_4, riesgo_alto_0_1)`.
+
+    Aplica primero `round_predicted_scores` y luego los cortes oficiales DASS-42
+    (`classify_severity` y `compute_high_risk`). Garantiza consistencia entre
+    Integrantes 2, 3, 4 y 5 al medir % de cambio de categoría y riesgo alto.
+    """
+    rounded = round_predicted_scores(scores)
+    return classify_severity(rounded), compute_high_risk(rounded)
+
+
 def reconstruct_subscale_scores(
     qa_true: np.ndarray,
     qa_pred_expected: np.ndarray,
