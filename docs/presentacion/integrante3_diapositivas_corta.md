@@ -14,10 +14,10 @@ style: |
   li { margin-bottom: 0.15em; }
 ---
 
-<!-- Versión corta de las diapositivas de la parte 3 (unos 4 minutos, 4 diapositivas).
+<!-- Versión corta de las diapositivas de la parte 3 (unos 4 minutos y medio, 5 diapositivas).
      La versión completa está en integrante3_diapositivas.md. El texto que se dice está en integrante3_guion_corto.md.
      Todas las cifras provienen de notebooks/03_integrante3_transformer_preentrenamiento.ipynb y se midieron en val.
-     Las diapositivas de respaldo (2b a 4b) van al final y solo se muestran si hay preguntas. -->
+     Las diapositivas de respaldo (2b a 5b) van al final y solo se muestran si hay preguntas. -->
 
 <!-- _class: texto -->
 
@@ -57,9 +57,17 @@ Salida:   P2 -> probabilidad de responder 0, 1, 2 o 3
 
 ---
 
+## 4. Menor error en las 30 combinaciones de escenario y subescala
+
+![w:880](../../figures/15_mae_mapa_escenario_subescala.png)
+
+La reducción va del 9 % al 58 % y crece con la información faltante (panel verde).
+
+---
+
 ![bg right:60% fit](../../figures/25_sesgo_por_severidad.png)
 
-## 4. Límite principal: subestima los puntajes más altos
+## 5. Límite principal: subestima los puntajes más altos
 
 - Nivel extremadamente severo: **−1,0 punto**; **−4,2** si falta la subescala completa
 - Además: solo validación, máscaras simuladas, sin intervalos por persona
@@ -102,16 +110,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ---
 
-![bg right:62% fit](../../figures/15_mae_mapa_escenario_subescala.png)
-
-## 3b. Respaldo: detalle por escenario y subescala
-
-- Menor error que el prorrateo en las 30 combinaciones
-- La reducción va del 9 % al 58 % y crece con la información faltante
-
----
-
-## 3c. Respaldo: la ventaja viene de los 42 ítems
+## 3b. Respaldo: la ventaja viene de los 42 ítems
 
 ![w:940](../../figures/19_aporte_auxiliares.png)
 
@@ -120,7 +119,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ---
 
-## 3d. Respaldo: variantes frente a la base
+## 3c. Respaldo: variantes frente a la base
 
 ![w:1100](../../figures/20_variantes_diferencias.png)
 
@@ -131,7 +130,7 @@ Al duplicar los datos: 2,46 → 2,43 → 2,41 → 2,40 puntos. Con la octava par
 
 ![bg right:50% fit](../../figures/10_mapa_atencion_capa1.png)
 
-## 4b. Respaldo: la atención sigue la estructura del cuestionario
+## 5b. Respaldo: la atención sigue la estructura del cuestionario
 
 - Pesos de atención entre las 42 preguntas, primera capa
 - Cada pregunta atiende **3,3 a 4,2 veces más** a las de su propia subescala
