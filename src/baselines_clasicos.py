@@ -1,8 +1,8 @@
 """Inferencia de los siete baselines DASS-42 del integrante 2.
 
-Instalar este archivo en src/baselines_clasicos.py. No ajusta modelos ni
+No ajusta modelos ni
 requiere etiquetas, respuestas ocultas originales o metadatos de aplicación.
-Cargar únicamente artefactos joblib propios o de compañeros de confianza.
+Cargar únicamente artefactos joblib.
 """
 from pathlib import Path
 
