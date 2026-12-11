@@ -4,16 +4,27 @@ Fase 1: preentrenamiento por enmascaramiento. Métricas calculadas solo en `val`
 
 | Corrida | Estado | Épocas | Mejor época | CE val (oculto) | MAE val medio | MAE prorrateo | Parámetros | Tiempo (s) | Equipo |
 |---|---|---|---|---|---|---|---|---|---|
-| `d128_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9867 | 2.002 | 2.838 | 467112 | 172 | NVIDIA L4 |
-| `d128_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 84 | 72 | 0.9862 | 1.991 | 2.838 | 599592 | 233 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9880 | 2.006 | 2.838 | 135336 | 151 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfg62d48a_circuito` | completed | 3 | 3 | 1.0254 | 2.118 | 2.838 | 135336 | 205 | cpu |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9871 | 1.996 | 2.838 | 135336 | 146 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9875 | 1.991 | 2.838 | 135336 | 152 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed45` | completed | 48 | 36 | 0.9898 | 2.003 | 2.838 | 135336 | 97 | NVIDIA L4 |
-| `d64_L3_H4_aux1_pos0_blk0_ord0_seed46` | completed | 102 | 90 | 0.9859 | 1.999 | 2.838 | 135336 | 206 | NVIDIA L4 |
-| `d64_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9872 | 1.998 | 2.838 | 168808 | 176 | NVIDIA L4 |
+| `d128_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9867 | 2.402 | 3.406 | 467112 | 172 | NVIDIA L4 |
+| `d128_L3_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9865 | 2.404 | 3.406 | 467112 | 372 | NVIDIA L4 |
+| `d128_L3_H4_aux1_pos0_blk0_ord0_seed44` | running | 14 | 13 | 0.9953 |  |  |  |  | NVIDIA L4 |
+| `d128_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 84 | 72 | 0.9862 | 2.389 | 3.406 | 599592 | 233 | NVIDIA L4 |
+| `d64_L3_H4_aux0_pos0_blk0_ord0_seed42` | completed | 58 | 46 | 1.0036 | 2.493 | 3.406 | 127592 | 236 | NVIDIA L4 |
+| `d64_L3_H4_aux0_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 1.0037 | 2.497 | 3.406 | 127592 | 295 | NVIDIA L4 |
+| `d64_L3_H4_aux0_pos0_blk0_ord0_seed44` | completed | 58 | 46 | 1.0042 | 2.498 | 3.406 | 127592 | 242 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9880 | 2.407 | 3.406 | 135336 | 151 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed42_cfg62d48a_circuito` | completed | 3 | 3 | 1.0254 | 2.542 | 3.406 | 135336 | 205 | cpu |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9871 | 2.395 | 3.406 | 135336 | 146 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed44` | completed | 75 | 63 | 0.9875 | 2.390 | 3.406 | 135336 | 152 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed45` | completed | 48 | 36 | 0.9898 | 2.403 | 3.406 | 135336 | 97 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk0_ord0_seed46` | completed | 102 | 90 | 0.9859 | 2.399 | 3.406 | 135336 | 206 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk10_ord0_seed42` | completed | 83 | 71 | 0.9871 | 2.391 | 3.406 | 135336 | 343 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk10_ord0_seed43` | completed | 100 | 88 | 0.9858 | 2.383 | 3.406 | 135336 | 424 | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos0_blk10_ord0_seed44` | running | 68 | 67 | 0.9876 |  |  |  |  | NVIDIA L4 |
+| `d64_L3_H4_aux1_pos1_blk0_ord0_seed42` | completed | 75 | 63 | 0.9854 | 2.379 | 3.406 | 138088 | 337 | NVIDIA L4 |
+| `d64_L4_H4_aux1_pos0_blk0_ord0_seed42` | completed | 75 | 63 | 0.9872 | 2.398 | 3.406 | 168808 | 176 | NVIDIA L4 |
+| `d64_L4_H4_aux1_pos0_blk0_ord0_seed43` | completed | 72 | 60 | 0.9872 | 2.394 | 3.406 | 168808 | 316 | NVIDIA L4 |
+| `d64_L4_H4_aux1_pos0_blk0_ord0_seed44` | completed | 58 | 46 | 0.9887 | 2.405 | 3.406 | 168808 | 258 | NVIDIA L4 |
 
 - CE val (oculto): entropía cruzada en las celdas ocultas, promediada sobre los 12 escenarios congelados de `val` (criterio de parada).
-- MAE val medio: error absoluto medio del puntaje por subescala, promediado sobre los 12 escenarios y las 3 subescalas.
+- MAE val medio: error absoluto medio del puntaje por subescala, promediado sobre los 12 escenarios y las subescalas con ítems ocultos (30 celdas; en los escenarios de subescala completa solo cuenta la subescala oculta).
 - MAE prorrateo: la misma cantidad para el prorrateo clínico por subescala (referencia).

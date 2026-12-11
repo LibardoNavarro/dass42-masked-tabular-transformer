@@ -1,0 +1,11 @@
+{
+  "state": "completed",
+  "epoch": 58,
+  "max_epochs": 150,
+  "best_epoch": 46,
+  "best_metric": 1.0041587154070537,
+  "stop_reason": "early_stopping",
+  "optimizer_steps": 5510,
+  "train_seconds": 242.22,
+  "updated": "2026-12-11 01:04:53"
+}
