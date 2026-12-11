@@ -48,9 +48,9 @@ Versión corta del guion de la parte 3, para cuando el tiempo de exposición es 
 
 **Texto para decir:**
 
-> Cada pregunta entra como una ficha, igual que un parche de imagen en el ViT: un vector indica qué pregunta es y otro qué se respondió. Si la respuesta falta, entra el símbolo MASK. Las fichas pasan por un codificador con autoatención, de modo que una pregunta oculta puede consultar a las que sí se respondieron. No hay codificación posicional, porque las columnas de una tabla no tienen orden.
+> Cada pregunta entra como una ficha, como cada palabra de una frase en un modelo de lenguaje: un vector indica qué pregunta es y otro qué se respondió. Si la respuesta falta, entra el símbolo MASK. Las fichas pasan por un codificador con autoatención, de modo que una pregunta oculta puede consultar a las que sí se respondieron. No hay codificación posicional, porque las columnas de una tabla no tienen orden.
 >
-> Se entrena como BERT: en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas, sin etiquetas externas.
+> Se entrena como BERT, un modelo de lenguaje que aprende adivinando palabras ocultas: aquí, en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas, sin etiquetas externas.
 
 **Señalar:** en el esquema, la ficha `P2 = [MASK]` a la entrada y su salida.
 
@@ -124,12 +124,31 @@ Con unos 3 minutos, se muestran solo las diapositivas 1, 4 y 6. Después del tex
 
 > El modelo es un Transformer pequeño que trata cada pregunta como una ficha y se entrena ocultando respuestas al azar para reconstruirlas; su entrenamiento es estable entre semillas y no muestra sobreajuste.
 
+## Términos, por si los preguntan
+
+| Término | Qué es, en una frase |
+|---|---|
+| Ficha (*token*) | La unidad que lee el modelo. Aquí, cada pregunta o dato de la persona. |
+| *Embedding* | Vector de números que el modelo aprende para representar algo: una pregunta o una respuesta. |
+| Autoatención | Operación con la que cada ficha decide cuánto peso darle a cada una de las demás para actualizar su representación. |
+| Cabeza de atención | Una de las atenciones que se calculan en paralelo; cada una puede fijarse en relaciones distintas. Aquí son 4. |
+| Codificador | La pila de capas de atención. Aquí son 3. |
+| *Pre-Norm* | La normalización se aplica antes de la atención, no después. |
+| `[MASK]` | Símbolo que ocupa el lugar de una respuesta que falta. |
+| Preentrenamiento por enmascaramiento | Entrenar al modelo ocultándole parte de la entrada para que la reconstruya. Es la idea con la que se entrena BERT, un modelo de lenguaje, ocultando palabras. |
+| Entropía cruzada | La pérdida: mide qué tan lejos queda la probabilidad que da el modelo de la respuesta correcta. Menor es mejor. |
+| Prorrateo | Rellenar lo que falta con el promedio de las preguntas respondidas de la misma subescala. |
+| MAE | Error absoluto medio: cuántos puntos se aleja, en promedio, el puntaje estimado del real. |
+| Semilla | Número que fija el azar del entrenamiento; repetir con varias muestra si el resultado es estable. |
+| Parada temprana | Detener el entrenamiento cuando la validación deja de mejorar. |
+| Brecha | Diferencia entre el error en validación y en entrenamiento; si es grande, hay sobreajuste. |
+
 ## Preguntas probables y respuesta breve
 
 | Pregunta | Respuesta | Respaldo |
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
-| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
+| ¿Por qué *Pre-Norm*? | Significa normalizar antes de la atención y no después. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
 | ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |

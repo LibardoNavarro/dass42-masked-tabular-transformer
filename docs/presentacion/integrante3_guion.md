@@ -35,11 +35,11 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Título en pantalla:** «Cada pregunta es una ficha»
 
-**Idea que debe quedar:** el cuestionario se trata como una secuencia de fichas, igual que los parches de una imagen en el ViT.
+**Idea que debe quedar:** el cuestionario se trata como una secuencia de fichas, igual que las palabras de una frase en un modelo de lenguaje.
 
 **Texto para decir:**
 
-> Para que un Transformer lea una tabla, cada columna se convierte en una ficha, igual que cada parche de una imagen en el ViT.
+> Para que un Transformer lea una tabla, cada columna se convierte en una ficha, del mismo modo que cada palabra de una frase es una ficha para un modelo de lenguaje.
 >
 > Son 59 fichas: las 42 preguntas del DASS, 10 preguntas de personalidad y 7 datos demográficos. Cada ficha es la suma de dos vectores aprendidos: uno indica qué pregunta es y el otro qué se respondió.
 >
@@ -59,9 +59,9 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 > Las fichas pasan por un codificador con autoatención: cada ficha hace una consulta, la compara con las claves de las demás y combina sus valores según ese parecido. Así, una pregunta oculta puede consultar a las preguntas que sí se respondieron.
 >
-> El codificador es pequeño: tres capas y cuatro cabezas, con la normalización antes de la atención, como en el bloque del ViT.
+> El codificador es pequeño: tres capas y cuatro cabezas de atención.
 >
-> Lo distinto es cómo se entrena. Es un preentrenamiento por enmascaramiento, la misma idea con la que se entrena BERT en texto. En cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas. No hacen falta etiquetas externas: las propias respuestas son el objetivo. La pérdida es la entropía cruzada, calculada solo en las celdas ocultas.
+> Lo distinto es cómo se entrena. Es un preentrenamiento por enmascaramiento, la misma idea con la que se entrena BERT, un modelo de lenguaje que aprende adivinando palabras ocultas de una frase. Aquí, en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas. No hacen falta etiquetas externas: las propias respuestas son el objetivo. La pérdida es la entropía cruzada, calculada solo en las celdas ocultas.
 
 ## Diapositiva 4. Cómo se entrenó (60 s)
 
@@ -145,7 +145,7 @@ Guion de la parte del Integrante 3 en la exposición del proyecto. Acompaña a l
 
 **Texto para decir:**
 
-> Para ver qué usa el modelo se miran los pesos de atención, como se hace con el ViT en imágenes. El mapa cruza las 42 preguntas con las 42 preguntas, ordenadas por subescala.
+> Para ver qué usa el modelo se miran los pesos de atención: cuánto peso le da cada pregunta a cada una de las demás. El mapa cruza las 42 preguntas con las 42 preguntas, ordenadas por subescala.
 >
 > Se ven tres bloques sobre la diagonal: en la primera capa, cada pregunta atiende entre tres y cuatro veces más a las preguntas de su propia subescala. Al modelo nunca se le indicó a qué subescala pertenece cada pregunta; esa estructura la aprendió de las respuestas.
 >
@@ -184,12 +184,31 @@ Las diapositivas 4, 5, 6 y 9 no se recortan. En las demás puede decirse solo es
 | 7 | Con solo las 42 preguntas el modelo conserva el 90 % de la ventaja, y un modelo cuatro veces más grande no la aumenta. |
 | 8 | La atención de la primera capa se concentra en la propia subescala, aunque mayor atención no prueba importancia causal. |
 
+## Términos, por si los preguntan
+
+| Término | Qué es, en una frase |
+|---|---|
+| Ficha (*token*) | La unidad que lee el modelo. Aquí, cada pregunta o dato de la persona. |
+| *Embedding* | Vector de números que el modelo aprende para representar algo: una pregunta o una respuesta. |
+| Autoatención | Operación con la que cada ficha decide cuánto peso darle a cada una de las demás para actualizar su representación. |
+| Cabeza de atención | Una de las atenciones que se calculan en paralelo; cada una puede fijarse en relaciones distintas. Aquí son 4. |
+| Codificador | La pila de capas de atención. Aquí son 3. |
+| *Pre-Norm* | La normalización se aplica antes de la atención, no después. |
+| `[MASK]` | Símbolo que ocupa el lugar de una respuesta que falta. |
+| Preentrenamiento por enmascaramiento | Entrenar al modelo ocultándole parte de la entrada para que la reconstruya. Es la idea con la que se entrena BERT, un modelo de lenguaje, ocultando palabras. |
+| Entropía cruzada | La pérdida: mide qué tan lejos queda la probabilidad que da el modelo de la respuesta correcta. Menor es mejor. |
+| Prorrateo | Rellenar lo que falta con el promedio de las preguntas respondidas de la misma subescala. |
+| MAE | Error absoluto medio: cuántos puntos se aleja, en promedio, el puntaje estimado del real. |
+| Semilla | Número que fija el azar del entrenamiento; repetir con varias muestra si el resultado es estable. |
+| Parada temprana | Detener el entrenamiento cuando la validación deja de mejorar. |
+| Brecha | Diferencia entre el error en validación y en entrenamiento; si es grande, hay sobreajuste. |
+
 ## Preguntas probables y respuesta breve
 
 | Pregunta | Respuesta | Respaldo |
 |---|---|---|
 | ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
-| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
+| ¿Por qué *Pre-Norm*? | Significa normalizar antes de la atención y no después. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
 | ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | Respaldo «variantes» |
 | ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
 | ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |
@@ -230,7 +249,6 @@ Orden de las diapositivas de respaldo, después de la separadora:
 
 - Vaswani, A., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems, 30*. (Autoatención.)
 - Devlin, J., Chang, M.-W., Lee, K., y Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. *Proceedings of NAACL-HLT 2019*. (Preentrenamiento por enmascaramiento.)
-- Dosovitskiy, A., et al. (2021). An image is worth 16x16 words: Transformers for image recognition at scale. *ICLR 2021*. (ViT.)
 - Xiong, R., et al. (2020). On layer normalization in the Transformer architecture. *Proceedings of ICML 2020*. (*Pre-Norm* frente a *Post-Norm*.)
 - Lovibond, S. H., y Lovibond, P. F. (1995). *Manual for the Depression Anxiety Stress Scales* (2.ª ed.). Psychology Foundation of Australia. (Cuestionario DASS-42.)
 
