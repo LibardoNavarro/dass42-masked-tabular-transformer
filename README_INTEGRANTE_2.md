@@ -7,11 +7,11 @@ Reconstruir ítems faltantes y estimar los puntajes DASS-42 mediante siete méto
 ## Archivos
 
 - `notebooks/02_integrante2_baselines_clasicos.ipynb`: desarrollo experimental (o su versión actualizada).
-- `models/baselines_clasicos.joblib`: modelos, preprocesadores, configuraciones, versiones y métricas de validación.
+- `src/models/baselines_clasicos.joblib`: modelos, preprocesadores, configuraciones, versiones y métricas de validación.
 - `src/baselines_clasicos.py`: inferencia sin reentrenamiento.
 - `figures/integrante2_degradacion.png` y `figures/integrante2_tolerancia.png`: gráficas de validación.
 
-## Integración con el integrante 5
+## Integración
 
 Ejecutar desde la raíz del repositorio, con versiones compatibles con las registradas durante el entrenamiento. Comprobar primero la integración en validación; cambiar `split_name` a `"test"` solamente tras congelar todos los modelos e hiperparámetros.
 
