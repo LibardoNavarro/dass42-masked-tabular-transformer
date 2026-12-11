@@ -55,6 +55,7 @@ from .runs import (
     read_json,
     release_lock,
     write_index,
+    live_lock_owner,
 )
 
 _SUBSCALES = [np.array(DEP_IDX), np.array(ANX_IDX), np.array(STR_IDX)]
@@ -139,6 +140,9 @@ def run_pretraining(
     fingerprint = config_fingerprint(cfg, data_hashes)
 
     if force_retrain and run.root.exists():
+        owner = live_lock_owner(run)
+        if owner is not None:
+            raise RuntimeError(f"La corrida {run_id} está siendo escrita por otro proceso (pid {owner}); no se archiva.")
         archived = archive_run(run)
         say(f"[{run_id}] force_retrain: corrida anterior archivada en {archived}")
 
@@ -191,17 +195,34 @@ def run_pretraining(
             "history": [],
         }
 
+        # Copia del mejor modelo (en CPU). Se guarda también dentro de `last.pt`, de modo que
+        # `last.pt` sea por sí solo un estado recuperable completo y `best.pt` se pueda rehacer.
+        best_payload: Optional[Dict[str, Any]] = None
+
         if action == "resume":
-            ckpt = torch.load(run.last, map_location=dispositivo, weights_only=True)
+            # Siempre a CPU: los estados aleatorios deben restaurarse desde tensores en CPU, y
+            # `load_state_dict` copia los pesos y el estado del optimizador al dispositivo del modelo.
+            ckpt = torch.load(run.last, map_location="cpu", weights_only=True)
             assert ckpt["fingerprint"] == fingerprint, "last.pt no corresponde a esta configuración"
             model.load_state_dict(ckpt["model_state"])
             optimizer.load_state_dict(ckpt["optimizer_state"])
             state = ckpt["state"]
+            best_payload = ckpt.get("best")
             if state["best_epoch"] > 0:
-                best_epoch_on_disk = torch.load(run.best, map_location="cpu", weights_only=True)["epoch"]
-                assert best_epoch_on_disk == state["best_epoch"], (
-                    f"best.pt (época {best_epoch_on_disk}) no corresponde a last.pt (mejor época {state['best_epoch']})"
-                )
+                try:
+                    best_epoch_on_disk = torch.load(run.best, map_location="cpu", weights_only=True)["epoch"]
+                except FileNotFoundError:
+                    best_epoch_on_disk = None
+                if best_epoch_on_disk != state["best_epoch"]:
+                    # Ocurre si la sesión anterior se cortó entre la escritura de best.pt y la de last.pt.
+                    assert best_payload is not None and best_payload["epoch"] == state["best_epoch"], (
+                        f"best.pt (época {best_epoch_on_disk}) no corresponde a last.pt "
+                        f"(mejor época {state['best_epoch']}) y last.pt no trae copia del mejor modelo"
+                    )
+                    atomic_torch_save(best_payload, run.best)
+                    logger.info("best.pt rehecho desde last.pt (mejor época %d)", state["best_epoch"])
+                elif best_payload is None:
+                    best_payload = torch.load(run.best, map_location="cpu", weights_only=True)
             random.setstate(_to_tuple(ckpt["rng"]["python"]))
             np.random.set_state(_numpy_legacy_state(ckpt["rng"]["numpy_legacy"]))
             torch.set_rng_state(ckpt["rng"]["torch_cpu"])
@@ -258,6 +279,7 @@ def run_pretraining(
                     "model_state": model.state_dict(),
                     "optimizer_state": optimizer.state_dict(),
                     "state": state,
+                    "best": best_payload,
                     "rng": {
                         "python": random.getstate(),
                         "numpy_legacy": _numpy_legacy_to_plain(np.random.get_state()),
@@ -331,17 +353,15 @@ def run_pretraining(
             if mejoro:
                 state["best_metric"], state["best_epoch"] = metric, epoca
                 state["epochs_without_improvement"] = 0
-                atomic_torch_save(
-                    {
-                        "model_state": model.state_dict(),
-                        "model_config": model_config_from(cfg).to_dict(),
-                        "run_id": run_id,
-                        "fingerprint": fingerprint,
-                        "epoch": epoca,
-                        "best_metric": metric,
-                    },
-                    run.best,
-                )
+                best_payload = {
+                    "model_state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                    "model_config": model_config_from(cfg).to_dict(),
+                    "run_id": run_id,
+                    "fingerprint": fingerprint,
+                    "epoch": epoca,
+                    "best_metric": metric,
+                }
+                atomic_torch_save(best_payload, run.best)
             else:
                 state["epochs_without_improvement"] += 1
 
@@ -413,7 +433,10 @@ def run_pretraining(
         atomic_write_json(run.val_metrics, metrics)
         save_last()
         write_status("completed")
-        write_index(runs_root)
+        try:
+            write_index(runs_root)      # el índice es derivado: un fallo aquí no invalida la corrida
+        except Exception:
+            logger.exception("No se pudo actualizar runs/INDEX.md")
         say(f"[{run_id}] completada: {state['epoch']} épocas ({state['stop_reason']}), mejor época "
             f"{state['best_epoch']}, CE val {metrics['summary']['ce_mean']:.4f}, MAE val "
             f"{metrics['summary']['mae_mean']:.3f} (prorrateo {metrics['summary']['prorate_mae_mean']:.3f}), "

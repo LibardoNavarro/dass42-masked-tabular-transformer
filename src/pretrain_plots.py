@@ -336,7 +336,10 @@ def seed_summary(run_dirs: Sequence) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 def plot_training_curves(run_dirs: Sequence, labels: Optional[Sequence[str]] = None, out_path=None):
-    """Curvas por época: pérdida de entrenamiento y CE de validación (`val_ce_mean`).
+    """Curvas por época: CE de entrenamiento (`train_ce`) y CE de validación (`val_ce_mean`).
+
+    En entrenamiento se dibuja `train_ce` (sin término ordinal); si una corrida
+    antigua no lo registra, se usa `train_loss` como respaldo.
 
     Cada corrida es una línea; la mejor época se marca con un punto relleno y una
     línea vertical punteada. Acepta una sola carpeta o una lista.
@@ -355,7 +358,9 @@ def plot_training_curves(run_dirs: Sequence, labels: Optional[Sequence[str]] = N
                 continue
             color = RUN_COLORS[i % len(RUN_COLORS)]
             ep = [h["epoch"] for h in hist]
-            tr = [h.get("train_loss", math.nan) for h in hist]
+            # `train_ce` es solo la entropía cruzada en celdas ocultas; `train_loss`
+            # incluye el término ordinal cuando existe, por eso es solo el respaldo.
+            tr = [h.get("train_ce", h.get("train_loss", math.nan)) for h in hist]
             va = [h.get("val_ce_mean", math.nan) for h in hist]
             axes[0].plot(ep, tr, marker="o", ms=3, lw=1.6, color=color, label=lab)
             axes[1].plot(ep, va, marker="o", ms=3, lw=1.6, color=color, label=lab)
@@ -544,7 +549,7 @@ def plot_item_difficulty(run_dir, out_path=None, scenario: str = "mcar_40"):
     return fig, mae_item
 
 
-def plot_attention(att, out_path=None, n_items: int = 42):
+def plot_attention(att, out_path=None, n_items: int = 42, title: str = "Pesos de atención entre ítems DASS"):
     """Mapa de calor de la atención ítem-ítem, reordenado por subescala.
 
     `att` es una matriz ya calculada (por ejemplo, (59, 59) de
@@ -582,7 +587,7 @@ def plot_attention(att, out_path=None, n_items: int = 42):
             ax.text(42.0 + 0.8, c, nm, ha="left", va="center", rotation=270, fontsize=9.5, fontweight="bold")
         ax.set_xlabel("Ítem atendido (clave)")
         ax.set_ylabel("Ítem que consulta")
-        ax.set_title("Pesos de atención entre ítems DASS", pad=34)
+        ax.set_title(title, pad=34)
         cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.07)
         cb.set_label("Peso de atención medio")
         fig.tight_layout(rect=(0, 0.04, 1, 1))

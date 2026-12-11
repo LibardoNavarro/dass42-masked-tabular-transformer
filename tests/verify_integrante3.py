@@ -16,7 +16,10 @@ Las corridas de prueba son mínimas (CPU, pocos segundos) y se escriben en un
 directorio temporal: no tocan `runs/` ni usan `test`.
 """
 
+import json
+import os
 import shutil
+import socket
 import sys
 import tempfile
 import time
@@ -41,12 +44,15 @@ from src.models import (
 )
 from src.predict import attention_map, export_predictions, load_run_model, predict_logits
 from src.pretrain import run_pretraining, sample_masks
+from src.pretrain_analysis import mae_matrix
 from src.runs import (
     PretrainConfig,
     RunDir,
     config_fingerprint,
     data_fingerprint,
     decide_action,
+    list_runs,
+    mae_hidden_mean,
     make_run_id,
     read_json,
 )
@@ -236,6 +242,43 @@ def main():
         att = attention_map(loaded, small, m40)
         assert att.shape == (59, 59) and np.allclose(att.sum(axis=1), 1.0, atol=1e-4)
         print("[OK] 10. preds_val.npz reproduce las métricas guardadas; mapa de atención (59, 59) con filas que suman 1.")
+
+        # 11. Robustez de la persistencia
+        # (a) Corte entre la escritura de best.pt y la de last.pt: best.pt queda adelantado o falta.
+        for caso, danar in [("adelantado", lambda f: torch.save({**torch.load(f, weights_only=True), "epoch": 99}, f)),
+                            ("ausente", lambda f: f.unlink())]:
+            root = tmp / f"D_{caso}"
+            run_pretraining(cfg, runs_root=root, device="cpu", session_epochs=2, verbose=False)
+            run_d = RunDir(make_run_id(cfg), root)
+            assert torch.load(run_d.last, weights_only=True)["best"]["epoch"] == read_json(run_d.status)["best_epoch"]
+            danar(run_d.best)
+            res_d = run_pretraining(cfg, runs_root=root, device="cpu", verbose=False)
+            assert res_d["action"] == "resume" and res_d["state"] == "completed"
+            wd = torch.load(run_d.best, weights_only=True)["model_state"]
+            assert all(torch.equal(wa[k], wd[k]) for k in wa), f"best.pt {caso}: los pesos finales difieren"
+        # (b) Una corrida bloqueada por otro proceso vivo no se toma ni se archiva.
+        run_c = RunDir(make_run_id(one), tmp / "C")
+        run_c.lock.write_text(json.dumps({"pid": os.getppid(), "host": socket.gethostname(), "time": 0}))
+        for kwargs in [{}, {"force_retrain": True}]:
+            try:
+                run_pretraining(tiny_config(max_epochs=1, seed=7) if not kwargs else one,
+                                runs_root=tmp / "C", device="cpu", verbose=False, **kwargs)
+                if kwargs:
+                    raise AssertionError("force_retrain archivó una corrida bloqueada por otro proceso")
+            except RuntimeError:
+                assert kwargs, "Una corrida distinta no debió verse afectada por el bloqueo"
+        assert len(list((tmp / "C" / "_archive").iterdir())) == 1 and run_c.best.exists()
+        run_c.lock.unlink()
+        # (c) El MAE del índice promedia solo las celdas con ítems ocultos (30 de 36).
+        esc = metrics["scenarios"]
+        celdas = [esc[n]["mae"][k] for n in MASK_SCENARIOS for k, idx in enumerate([DEP_IDX, ANX_IDX, STR_IDX])
+                  if val_masks[n][:, idx].any()]
+        assert len(celdas) == 30 and abs(mae_hidden_mean(esc) - float(np.mean(celdas))) < 1e-12
+        assert abs(float(np.nanmean(mae_matrix([run_a.root]))) - mae_hidden_mean(esc)) < 1e-12
+        fila = [r for r in list_runs(tmp / "A") if r["run_id"] == run_a.run_id][0]
+        assert abs(fila["val_mae_mean"] - mae_hidden_mean(esc)) < 1e-12 and fila["val_mae_mean"] > metrics["summary"]["mae_mean"]
+        print("[OK] 11. best.pt se rehace desde last.pt tras un corte; el bloqueo de otro proceso se respeta; "
+              "el MAE del índice excluye las celdas sin ítems ocultos.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

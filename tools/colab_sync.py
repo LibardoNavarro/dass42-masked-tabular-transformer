@@ -41,8 +41,18 @@ def _credentials() -> tuple[str, str]:
     return url, token
 
 
-def _curl(args: list[str]) -> str:
-    out = subprocess.run(["curl", "-sS", "--fail-with-body", "-m", "600", *args], capture_output=True, text=True)
+def _auth_config(token: str) -> str:
+    """Configuración de curl con la cabecera de autenticación.
+
+    Se pasa por la entrada estándar (`curl -K -`) para que el token no aparezca
+    en la lista de procesos de la máquina de control.
+    """
+    return f'header = "X-Colab-Runtime-Proxy-Token: {token}"\n'
+
+
+def _curl(args: list[str], token: str) -> str:
+    out = subprocess.run(["curl", "-sS", "--fail-with-body", "-m", "600", "-K", "-", *args],
+                         input=_auth_config(token), capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit(f"Fallo de transferencia: {out.stderr.strip()[:400]} {out.stdout.strip()[:400]}")
     return out.stdout
@@ -57,8 +67,8 @@ def upload(local: Path, remote: str) -> None:
         json.dump({"type": "file", "format": "base64", "content": base64.b64encode(data).decode()}, f)
         body = f.name
     try:
-        _curl(["-X", "PUT", "-H", f"X-Colab-Runtime-Proxy-Token: {token}", "-H", "Content-Type: application/json",
-               "--data-binary", f"@{body}", "-o", os.devnull, f"{url}/api/contents/{remote}"])
+        _curl(["-X", "PUT", "-H", "Content-Type: application/json",
+               "--data-binary", f"@{body}", "-o", os.devnull, f"{url}/api/contents/{remote}"], token)
     finally:
         os.unlink(body)
     print(f"subido {local} -> /{remote} ({len(data) / 1e6:.2f} MB)")
@@ -69,7 +79,7 @@ def download(remote: str, local: Path) -> None:
     local = Path(local)
     local.parent.mkdir(parents=True, exist_ok=True)
     tmp = local.with_name(local.name + ".part")
-    _curl(["-H", f"X-Colab-Runtime-Proxy-Token: {token}", "-o", str(tmp), f"{url}/files/{remote}"])
+    _curl(["-o", str(tmp), f"{url}/files/{remote}"], token)
     os.replace(tmp, local)
     print(f"bajado /{remote} -> {local} ({local.stat().st_size / 1e6:.2f} MB)")
 
@@ -86,15 +96,23 @@ def push_repo() -> None:
         tar_path = Path(d) / "dass42.tar"
         subprocess.run(["git", "archive", "--format=tar", "-o", str(tar_path), "HEAD", "--", ".", ":!runs"],
                        cwd=PROJECT_ROOT, check=True)
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, capture_output=True, text=True)
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=PROJECT_ROOT,
+                               capture_output=True, text=True).stdout.strip()
+        if dirty:
+            print("AVISO: hay cambios sin confirmar; el paquete contiene HEAD, no el árbol de trabajo.")
+        commit_file = Path(d) / "CODE_COMMIT"
+        commit_file.write_text(commit.stdout.strip() + "\n", encoding="utf-8")
         runs = PROJECT_ROOT / "runs"
-        if runs.exists():
-            with tarfile.open(tar_path, "a") as tar:
+        with tarfile.open(tar_path, "a") as tar:
+            tar.add(commit_file, arcname="CODE_COMMIT")     # lo lee src.runs.git_commit en el entorno
+            if runs.exists():
                 for p in sorted(runs.rglob("*")):
                     if not p.is_file() or p.name.endswith((".lock", ".tmp", ".part")):
                         continue
                     rel = p.relative_to(PROJECT_ROOT)
                     parts = rel.parts
-                    if len(parts) >= 3 and parts[1] == "_archive":
+                    if len(parts) >= 3 and parts[1] in ("_archive", "_staging"):
                         continue
                     if len(parts) >= 4 and parts[1] == "pretrain":
                         if _local_complete(runs / "pretrain" / parts[2]) and p.name not in light:
@@ -111,13 +129,24 @@ def pull_runs(remote: str = "content/runs_out.tar.gz") -> None:
         local = Path(d) / "runs_out.tar.gz"
         download(remote, local)
         with tarfile.open(local) as tar:
-            members = [m for m in tar.getmembers() if m.name.startswith("runs/") and ".." not in m.name]
+            members, omitidas = [], set()
+            for m in tar.getmembers():
+                if not m.name.startswith("runs/") or ".." in m.name:
+                    continue
+                parts = Path(m.name).parts
+                if len(parts) >= 3 and parts[1] == "pretrain" and _local_complete(PROJECT_ROOT.joinpath(*parts[:3])):
+                    omitidas.add(parts[2])
+                    continue
+                if m.name == "runs/INDEX.md":
+                    continue                      # el índice se regenera localmente
+                members.append(m)
             tar.extractall(PROJECT_ROOT, members=members, filter="data")
-        print(f"extraídos {len(members)} elementos en runs/")
+        print(f"extraídos {len(members)} elementos en runs/; {len(omitidas)} corridas ya completas aquí no se tocaron")
 
-def _curl_try(args: list[str]) -> tuple[bool, str]:
+def _curl_try(args: list[str], token: str) -> tuple[bool, str]:
     """Como `_curl`, pero devuelve (ok, salida) en lugar de terminar el programa."""
-    out = subprocess.run(["curl", "-sS", "--fail", "-m", "300", *args], capture_output=True, text=True)
+    out = subprocess.run(["curl", "-sS", "--fail", "-m", "120", "-K", "-", *args],
+                         input=_auth_config(token), capture_output=True, text=True)
     return out.returncode == 0, out.stdout
 
 
@@ -142,13 +171,14 @@ def pull_live(remote_root: str = "content/dass42/runs/pretrain") -> dict:
       reanudarlas en otro entorno si este se pierde.
     Una corrida solo se instala en `runs/` si lo bajado es coherente entre sí
     (`best.pt` corresponde a la mejor época registrada en `last.pt`); si no, se
-    reintenta en la siguiente pasada. Nunca sobrescribe una corrida completa local.
+    reintenta en la siguiente pasada. Nunca sobrescribe una corrida completa local,
+    ni una que un proceso local tenga bloqueada, ni retrocede una copia local más
+    adelantada.
     """
     import torch
 
     url, token = _credentials()
-    header = ["-H", f"X-Colab-Runtime-Proxy-Token: {token}"]
-    ok, listing = _curl_try([*header, f"{url}/api/contents/{remote_root}"])
+    ok, listing = _curl_try([f"{url}/api/contents/{remote_root}"], token)
     if not ok:
         print("pull-live: no se pudo listar el entorno")
         return {"ok": False}
@@ -160,7 +190,10 @@ def pull_live(remote_root: str = "content/dass42/runs/pretrain") -> dict:
             summary["skipped"].append(rid)
             continue
         base = f"{url}/files/{remote_root}/{rid}"
-        ok, status_txt = _curl_try([*header, f"{base}/status.json"])
+        if (local / ".lock").exists():
+            summary["pending"].append(rid)       # un proceso local la está escribiendo (o dejó un bloqueo): no se toca
+            continue
+        ok, status_txt = _curl_try([f"{base}/status.json"], token)
         if not ok:
             summary["pending"].append(rid)
             continue
@@ -169,15 +202,22 @@ def pull_live(remote_root: str = "content/dass42/runs/pretrain") -> dict:
         except Exception:
             summary["pending"].append(rid)
             continue
+        local_epoch = -1
+        try:
+            local_epoch = int(json.loads((local / "status.json").read_text(encoding="utf-8")).get("epoch") or 0)
+        except Exception:
+            pass
         wanted = ["checkpoints/last.pt", "checkpoints/best.pt", *RUN_FILES_ALWAYS]
         if remote_state == "completed":
             wanted += RUN_FILES_FINAL
-        with tempfile.TemporaryDirectory() as d:
+        staging_root = PROJECT_ROOT / "runs" / "_staging"     # mismo sistema de archivos que el destino
+        staging_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=staging_root) as d:
             stage = Path(d)
             got = True
             for rel in wanted:
                 (stage / rel).parent.mkdir(parents=True, exist_ok=True)
-                ok, _ = _curl_try([*header, "-o", str(stage / rel), f"{base}/{rel}"])
+                ok, _ = _curl_try(["-o", str(stage / rel), f"{base}/{rel}"], token)
                 if not ok:
                     got = False
                     break
@@ -192,18 +232,21 @@ def pull_live(remote_root: str = "content/dass42/runs/pretrain") -> dict:
                 epoch = last["state"]["epoch"]
             except Exception:
                 coherent, epoch = False, None
-            ok2, status_txt2 = _curl_try([*header, f"{base}/status.json"])
+            ok2, status_txt2 = _curl_try([f"{base}/status.json"], token)
             if remote_state == "completed" and (not ok2 or json.loads(status_txt2).get("state") != "completed"):
                 coherent = False
             if not coherent:
                 summary["pending"].append(rid)
+                continue
+            if remote_state != "completed" and epoch is not None and epoch < local_epoch:
+                summary["skipped"].append(rid)   # la copia local va más adelantada: no se retrocede
                 continue
             for rel in wanted:
                 dest = local / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(stage / rel, dest)
             final_status = status_txt if remote_state == "completed" else json.dumps(
-                {**json.loads(status_txt), "state": "running", "epoch": epoch, "note": "copia en vivo"}, indent=2)
+                {**json.loads(status_txt), "epoch": epoch, "note": "copia en vivo"}, indent=2)
             tmp = local / "status.json.part"
             tmp.write_text(final_status, encoding="utf-8")
             os.replace(tmp, local / "status.json")

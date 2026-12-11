@@ -151,11 +151,22 @@ def config_fingerprint(cfg: PretrainConfig, data_hashes: Dict[str, str]) -> str:
 
 
 def git_commit() -> str:
+    """Commit del código en uso.
+
+    En un clon de git se consulta directamente. En una copia sin `.git` (la que
+    `tools/colab_sync.py push` sube al entorno de Colab) se lee del archivo
+    `CODE_COMMIT`, que ese mismo comando escribe al empaquetar.
+    """
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=10
         )
-        return out.stdout.strip() if out.returncode == 0 else "desconocido"
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    except Exception:
+        pass
+    try:
+        return (PROJECT_ROOT / "CODE_COMMIT").read_text(encoding="utf-8").strip() or "desconocido"
     except Exception:
         return "desconocido"
 
@@ -192,7 +203,8 @@ def _fsync_replace(tmp: Path, final: Path) -> None:
 
 def atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
+    # Nombre único por proceso: `runs/INDEX.md` lo pueden escribir varias colas a la vez.
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
         f.flush()
@@ -298,26 +310,49 @@ def archive_run(run: RunDir) -> Path:
 # Bloqueo simple contra corridas concurrentes sobre los mismos artefactos
 # --------------------------------------------------------------------------- #
 
+def live_lock_owner(run: RunDir) -> Optional[int]:
+    """PID de otro proceso vivo de esta máquina que tiene bloqueada la corrida, o None.
+
+    Un bloqueo de otra máquina, o de un proceso que ya no existe, se considera
+    caducado: quedó de una sesión interrumpida y no debe impedir la reanudación.
+    """
+    if not run.lock.exists():
+        return None
+    try:
+        info = read_json(run.lock)
+    except Exception:
+        return None
+    pid = info.get("pid")
+    if info.get("host") != socket.gethostname() or not isinstance(pid, int) or pid == os.getpid():
+        return None
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return pid          # existe, pero pertenece a otro usuario
+    except OSError:
+        return None
+    return pid
+
+
 def acquire_lock(run: RunDir) -> None:
     run.root.mkdir(parents=True, exist_ok=True)
-    if run.lock.exists():
+    payload = json.dumps({"pid": os.getpid(), "host": socket.gethostname(), "time": time.time()})
+    for _ in range(2):
         try:
-            info = read_json(run.lock)
-        except Exception:
-            info = {}
-        same_host = info.get("host") == socket.gethostname()
-        alive = False
-        if same_host and isinstance(info.get("pid"), int):
+            fd = os.open(run.lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)   # creación exclusiva
+        except FileExistsError:
+            owner = live_lock_owner(run)
+            if owner is not None:
+                raise RuntimeError(f"La corrida {run.run_id} está siendo escrita por otro proceso (pid {owner}).")
             try:
-                os.kill(info["pid"], 0)
-                alive = info["pid"] != os.getpid()
-            except OSError:
-                alive = False
-        if alive:
-            raise RuntimeError(
-                f"La corrida {run.run_id} está siendo escrita por otro proceso (pid {info['pid']})."
-            )
-    atomic_write_json(run.lock, {"pid": os.getpid(), "host": socket.gethostname(), "time": time.time()})
+                run.lock.unlink()        # bloqueo caducado
+            except FileNotFoundError:
+                pass
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(payload)
+        return
+    raise RuntimeError(f"No se pudo bloquear la corrida {run.run_id}: otro proceso la tomó a la vez.")
 
 
 def release_lock(run: RunDir) -> None:
@@ -330,6 +365,25 @@ def release_lock(run: RunDir) -> None:
 # --------------------------------------------------------------------------- #
 # Índice de corridas
 # --------------------------------------------------------------------------- #
+
+_BLOCK_SUBSCALE = {"block_dep_100": 0, "block_anx_100": 1, "block_str_100": 2}
+
+
+def mae_hidden_mean(scenarios: Dict[str, Any], key: str = "mae") -> Optional[float]:
+    """MAE medio sobre las celdas escenario × subescala que tienen ítems ocultos.
+
+    En los escenarios de subescala completa (`block_*_100`) solo una subescala
+    tiene ítems ocultos; las otras dos tienen error cero por construcción y no
+    se promedian. Con los 12 escenarios del contrato son 30 celdas, no 36.
+    """
+    vals: List[float] = []
+    for name, sc in scenarios.items():
+        if key not in sc:
+            return None
+        v = list(sc[key])
+        vals += [v[_BLOCK_SUBSCALE[name]]] if name in _BLOCK_SUBSCALE else v
+    return float(sum(vals) / len(vals)) if vals else None
+
 
 def list_runs(runs_root: Path = RUNS_ROOT, phase: str = "pretrain") -> List[Dict[str, Any]]:
     """Resumen de todas las corridas guardadas (sin cargar pesos)."""
@@ -356,8 +410,9 @@ def list_runs(runs_root: Path = RUNS_ROOT, phase: str = "pretrain") -> List[Dict
         }
         if run.val_metrics.exists():
             vm = read_json(run.val_metrics)
-            row["val_mae_mean"] = vm.get("summary", {}).get("mae_mean")
-            row["prorate_mae_mean"] = vm.get("summary", {}).get("prorate_mae_mean")
+            # Solo celdas con ítems ocultos (el `summary.mae_mean` guardado promedia también 6 ceros triviales).
+            row["val_mae_mean"] = mae_hidden_mean(vm.get("scenarios", {}), "mae")
+            row["prorate_mae_mean"] = mae_hidden_mean(vm.get("scenarios", {}), "prorate_mae")
             row["train_seconds"] = vm.get("budget", {}).get("train_seconds")
             row["n_parameters"] = vm.get("budget", {}).get("n_parameters")
         rows.append(row)
@@ -388,7 +443,8 @@ def write_index(runs_root: Path = RUNS_ROOT, phase: str = "pretrain") -> Path:
     lines += [
         "",
         "- CE val (oculto): entropía cruzada en las celdas ocultas, promediada sobre los 12 escenarios congelados de `val` (criterio de parada).",
-        "- MAE val medio: error absoluto medio del puntaje por subescala, promediado sobre los 12 escenarios y las 3 subescalas.",
+        "- MAE val medio: error absoluto medio del puntaje por subescala, promediado sobre los 12 escenarios y las subescalas "
+        "con ítems ocultos (30 celdas; en los escenarios de subescala completa solo cuenta la subescala oculta).",
         "- MAE prorrateo: la misma cantidad para el prorrateo clínico por subescala (referencia).",
     ]
     out = Path(runs_root) / "INDEX.md"

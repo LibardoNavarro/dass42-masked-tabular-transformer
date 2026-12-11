@@ -85,7 +85,10 @@ def main(argv=None) -> None:
         )
         resumen.append((e["name"], res))
 
-    write_index(args.runs_root)
+    try:
+        write_index(args.runs_root)
+    except Exception as exc:      # el índice es derivado; no debe abortar la cola
+        print(f"AVISO: no se pudo actualizar INDEX.md ({exc!r})", flush=True)
     print(f"\nRESUMEN ({time.time() - t0:.0f} s)")
     for name, res in resumen:
         if res["state"] == "completed":

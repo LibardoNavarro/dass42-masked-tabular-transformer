@@ -35,3 +35,5 @@ Thumbs.db
 /runs/**/.lock
 /runs/**/*.tmp
 /runs/**/*.tmp.npz
+/runs/_staging/
+/CODE_COMMIT

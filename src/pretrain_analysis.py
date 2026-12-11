@@ -100,10 +100,15 @@ def within_threshold_table(
     train_subscale_means: np.ndarray,
     threshold: float = 2.0,
 ) -> List[Dict]:
-    """Por escenario: MAE y porcentaje de personas con error absoluto <= umbral, por método.
+    """Por escenario: MAE y porcentaje de estimaciones con error absoluto <= umbral, por método.
 
     Métodos: modelo (desde `preds_val.npz`), prorrateo por subescala y prorrateo
     global. Se promedia solo sobre las subescalas con ítems ocultos.
+
+    Los campos `pct2_*` son el porcentaje de estimaciones persona × subescala
+    (solo subescalas con ítems ocultos) cuyo error absoluto es <= umbral. En los
+    escenarios `block_*_100` coincide con el porcentaje de personas, porque solo
+    hay una subescala oculta.
     """
     rows = []
     with np.load(Path(run_dir) / "preds_val.npz") as z:

@@ -14,6 +14,9 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `src/runs.py` | Identificador y huella de corrida, escritura atómica, cargar / reanudar / archivar |
 | `src/run_queue.py` | Ejecuta en orden las corridas descritas en `experiments/queue/` |
 | `src/predict.py` | Carga de modelos guardados, predicción, evaluación, exportación y mapas de atención |
+| `src/pretrain_analysis.py` | Utilidades de análisis que leen `runs/`: matriz de MAE por semilla, escenario y subescala; medias por familia de escenarios; prorrateo global; porcentaje dentro del umbral de 2 puntos; resumen de atención por subescala |
+| `src/pretrain_plots.py` | Curvas, tablas y figuras a partir de `runs/` (no entrena) |
+| `tools/colab_sync.py` | Transferencia de código y corridas entre la máquina de control y un entorno de Colab (`push`, `pull`, `pull-live`) |
 | `tests/verify_integrante3.py` | Pruebas automáticas (no-fuga, pérdida solo en ocultos, reanudación exacta, reutilización) |
 | `runs/pretrain/<run_id>/` | Una carpeta por corrida con configuración, historial, checkpoints, métricas y predicciones |
 | `runs/INDEX.md` | Tabla generada con todas las corridas |
@@ -72,7 +75,7 @@ import torch
 from src.models import TabularTransformer, TransformerConfig, expected_items, assemble_scores
 from src.predict import features_to_device, make_batch
 
-ckpt = torch.load("runs/pretrain/<run_id>/checkpoints/best.pt", weights_only=True)
+ckpt = torch.load("runs/pretrain/<run_id>/checkpoints/best.pt", map_location="cpu", weights_only=True)
 modelo = TabularTransformer(TransformerConfig(**ckpt["model_config"]))
 modelo.load_state_dict(ckpt["model_state"])      # con preentrenamiento; omitir esta línea para la ablación
 
@@ -117,6 +120,8 @@ y_hat = reconstruct_subscale_scores(va["qa"], z["mcar_40"].astype(np.float32), v
 ```
 Las predicciones se guardan en `float16` (precisión del orden de 0,001 por ítem). Las métricas oficiales de cada corrida están en `val_metrics.json` y se calculan antes de esa conversión.
 
+El campo `summary.mae_mean` de `val_metrics.json` y el "val MAE" que se imprime durante el entrenamiento promedian las 36 celdas escenario × subescala, incluidas las 6 celdas de los escenarios `block_*_100` en las que la subescala no tiene ítems ocultos y el error es cero por construcción; sirven solo para seguimiento. Las cifras que se informan (cuaderno 03 y `runs/INDEX.md`) promedian únicamente las 30 celdas con ítems ocultos (`src.pretrain_analysis.mae_matrix` y `family_means`).
+
 ---
 
 ## 5. Persistencia: no se reentrena sin necesidad
@@ -138,7 +143,7 @@ preds_val.npz         predicciones en val (formato común)
 Al lanzar una corrida (`python3 -m src.pretrain ...` o `python3 -m src.run_queue`):
 
 1. Si ya está completa con la misma huella, se carga y no se entrena.
-2. Si quedó incompleta, se reanuda desde `last.pt` y llega al mismo resultado que sin interrupción.
+2. Si quedó incompleta, se reanuda desde `last.pt`. En CPU, la prueba automática comprueba que se llega al mismo resultado que sin interrupción (identidad exacta de pesos). En GPU la reanudación continúa desde el mismo estado, pero no se garantiza identidad bit a bit, por el no determinismo de algunas operaciones de CUDA.
 3. Si no existe, se entrena desde cero.
 4. Repetir una corrida completa exige `--force-retrain`; la anterior se mueve a `runs/_archive/` y nunca se borra.
 

@@ -170,7 +170,15 @@ class TabularTransformer(nn.Module):
         self._init_parameters()
 
     def _init_parameters(self) -> None:
-        """Embeddings ~ N(0, 0.02); capas lineales con Glorot (Sesión 1 del curso)."""
+        """Embeddings ~ N(0, 0.02); capas `nn.Linear` con Glorot (Sesión 1 del curso).
+
+        La cabeza por ítem no es un conjunto de `nn.Linear`: es un único tensor
+        `head_weight` de forma (42, d, 4) al que se aplica `xavier_uniform_`
+        completo. PyTorch calcula entonces fan_in = 4·d y fan_out = 42·4, de modo
+        que la cota es sqrt(6 / (4·d + 168)), más pequeña que la de Glorot para
+        una capa lineal d -> 4 independiente, sqrt(6 / (d + 4)). Se conserva así
+        porque cambiarla alteraría los resultados de las corridas ya entrenadas.
+        """
         for module in self.modules():
             if isinstance(module, nn.Linear):
                 nn.init.xavier_uniform_(module.weight)
