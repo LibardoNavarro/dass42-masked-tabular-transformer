@@ -24,8 +24,8 @@ Este documento es el contrato de la parte 3 para los Integrantes 4 y 5. Sigue la
 | `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` | Cuaderno académico de la Fase 1: resultados, interpretación y límites. No reentrena: lee `runs/` |
 | `figures/07_…` a `figures/13_…` | Curvas de entrenamiento (una figura por semilla, `07_curvas_semilla_42` a `_46`, y la validación de las cinco semillas, `07_curvas_preentrenamiento`), MAE por escenario, dificultad por ítem, mapas de atención (primera y última capa), brecha de generalización y curva de aprendizaje por tamaño de datos |
 | `figures/14_…` a `figures/28_…` | Máscaras de entrenamiento, mapa de error por escenario y subescala, error por familia, umbral clínico, capacidad, aporte de las variables auxiliares, variantes frente a la base (por familia y por escenario), antes y después de la mejor época, brecha según la capacidad, error por subgrupo, sesgo por severidad, dificultad frente a correlación entre ítems y atención por capa |
-| `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (8 diapositivas y 5 de respaldo) |
-| `docs/presentacion/integrante3_guion.md` | Guion de la parte 3: qué decir en cada diapositiva y preguntas probables |
+| `docs/presentacion/integrante3_diapositivas.md` | Diapositivas de la parte 3 en Markdown (9 diapositivas y 4 de respaldo) |
+| `docs/presentacion/integrante3_guion.md` | Guion de la parte 3: texto para decir en cada diapositiva y preguntas probables |
 | `docs/REPRODUCIBILIDAD.md` | Guía para verificar, regenerar los resultados sin entrenar y reentrenar los modelos, con las órdenes de cada condición experimental |
 | `docs/COLAB_CONECTOR.md` | Cómo se ejecutaron los entrenamientos en Colab y sus límites |
 
@@ -170,7 +170,7 @@ Cambiar una condición experimental cambia el `run_id`, de modo que es otra corr
 
 ## 7. Resultados de la Fase 1 y modelos entregados
 
-El análisis completo, con sus límites, está en `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` (no reentrena: lee `runs/`). Todas las cifras son de `val`; `test` no se ha usado. El guion de la exposición de esta parte está en `docs/GUION_EXPOSICION_INTEGRANTE_3.md`.
+El análisis completo, con sus límites, está en `notebooks/03_integrante3_transformer_preentrenamiento.ipynb` (no reentrena: lee `runs/`). Todas las cifras son de `val`; `test` no se ha usado. El guion de la exposición de esta parte está en `docs/presentacion/integrante3_guion.md`.
 
 **Configuración final:** `d_model = 64`, 3 capas, 4 cabezas, 59 fichas, sin posición, muestreador del contrato, entropía cruzada (135 336 parámetros). Se compararon cuatro tamaños (de 135 336 a 599 592 parámetros) con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (de 2,397 a 2,400 puntos en los cuatro tamaños). Se conserva el de 135 336 parámetros por parsimonia: a igualdad de error se prefiere el modelo con menos parámetros.
 
