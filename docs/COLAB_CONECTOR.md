@@ -18,7 +18,7 @@ Ambas ejecutan el mismo comando (`python3 -m src.run_queue`), por lo que produce
 3. **Verificación dentro del entorno.** `tests/verify_integrante1.py` y `tests/verify_integrante3.py` antes de entrenar.
 4. **Entrenamiento.** Una ejecución en el núcleo lanza `python3 -m src.run_queue --stage <etapa>` con la salida redirigida a un archivo de registro. El núcleo permanece ocupado mientras dura la cola.
 5. **Supervisión.** El registro se lee por HTTP (`GET {url}/files/content/<registro>`), sin interrumpir el entrenamiento. Cada época imprime `Época i/N | pérdida … | val CE … | val MAE … | tiempo`.
-6. **Salida de resultados.** Al terminar cada etapa, el entorno empaqueta las corridas nuevas y `python3 tools/colab_sync.py pull-runs` las baja y las extrae en `runs/`. Después se confirman en git.
+6. **Salida de resultados (copia en vivo).** Mientras la cola corre, `python3 tools/colab_sync.py pull-live` se ejecuta cada 45 s desde la máquina de control. Baja cada corrida en cuanto termina y, de las que están en curso, `last.pt`, `best.pt` y los textos. Una corrida solo se instala en `runs/` si lo bajado es coherente (`best.pt` corresponde a la mejor época que registra `last.pt`). Las corridas completas se confirman en git; las incompletas quedan en el árbol de trabajo y se suben al siguiente entorno para reanudarlas.
 7. **Cierre.** Se elimina el entorno para no consumir unidades de cómputo.
 
 Las credenciales temporales se pasan a `tools/colab_sync.py` por las variables de entorno `COLAB_RUNTIME_URL` y `COLAB_RUNTIME_TOKEN`.
@@ -34,7 +34,8 @@ Las credenciales temporales se pasan a `tools/colab_sync.py` por las variables d
 
 ## 4. Límites conocidos
 
-- **El entorno es efímero.** Sus archivos se pierden al eliminarlo o si Colab lo recupera por inactividad. Por eso cada etapa se baja y se confirma en git antes de lanzar la siguiente.
+- **El entorno es efímero y Colab puede recuperarlo sin aviso.** Durante la campaña, un entorno L4 desapareció unos 90 minutos después de crearse, con tres colas en ejecución. Se perdieron las corridas de esa tanda que aún no se habían bajado y hubo que repetirlas. Desde entonces se usa la copia en vivo del paso 6, que limita la pérdida posible a menos de un minuto de entrenamiento por corrida. No se pudo determinar si la causa fue un tope de duración o de inactividad; conviene planificar bloques de menos de 90 minutos.
+- **Varias colas en paralelo en la misma GPU casi no aceleran.** Con tres procesos, cada época tardó unas dos veces más que con uno solo: el rendimiento conjunto mejora poco.
 - **Cada entorno tiene una dirección distinta.** Si la máquina de control restringe la red, hay que autorizar la dirección de cada entorno nuevo.
 - **El token del entorno caduca** en una hora aproximadamente y se renueva pidiendo de nuevo los datos del entorno.
 - **Las llamadas de ejecución tienen tiempo límite** (60 s en el cliente usado), aunque el código sigue corriendo en el entorno. Por eso el progreso se lee del archivo de registro y no de la respuesta de la llamada.

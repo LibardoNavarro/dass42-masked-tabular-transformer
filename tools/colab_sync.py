@@ -75,19 +75,31 @@ def download(remote: str, local: Path) -> None:
 
 
 def push_repo() -> None:
-    """Empaqueta los archivos versionados (HEAD) más `runs/` y los sube al entorno."""
+    """Empaqueta el código y los datos versionados (HEAD) más una copia ligera de `runs/`.
+
+    De las corridas completas solo se suben los archivos que permiten reconocerlas
+    y cargarlas sin reentrenar (configuración, estado, métricas y `best.pt`); de las
+    incompletas se sube todo, para poder reanudarlas desde `last.pt`.
+    """
+    light = {"config.json", "status.json", "environment.json", "history.jsonl", "val_metrics.json", "best.pt"}
     with tempfile.TemporaryDirectory() as d:
         tar_path = Path(d) / "dass42.tar"
-        subprocess.run(["git", "archive", "--format=tar", "-o", str(tar_path), "HEAD"], cwd=PROJECT_ROOT, check=True)
+        subprocess.run(["git", "archive", "--format=tar", "-o", str(tar_path), "HEAD", "--", ".", ":!runs"],
+                       cwd=PROJECT_ROOT, check=True)
         runs = PROJECT_ROOT / "runs"
         if runs.exists():
             with tarfile.open(tar_path, "a") as tar:
-                tracked = set(subprocess.run(["git", "ls-files", "runs"], cwd=PROJECT_ROOT, capture_output=True,
-                                             text=True).stdout.split("\n"))
                 for p in sorted(runs.rglob("*")):
-                    rel = p.relative_to(PROJECT_ROOT).as_posix()
-                    if p.is_file() and rel not in tracked and not p.name.endswith((".lock", ".tmp", ".part")):
-                        tar.add(p, arcname=rel)
+                    if not p.is_file() or p.name.endswith((".lock", ".tmp", ".part")):
+                        continue
+                    rel = p.relative_to(PROJECT_ROOT)
+                    parts = rel.parts
+                    if len(parts) >= 3 and parts[1] == "_archive":
+                        continue
+                    if len(parts) >= 4 and parts[1] == "pretrain":
+                        if _local_complete(runs / "pretrain" / parts[2]) and p.name not in light:
+                            continue
+                    tar.add(p, arcname=rel.as_posix())
         gz = Path(d) / "dass42.tar.gz"
         subprocess.run(f"gzip -c {tar_path} > {gz}", shell=True, check=True)
         upload(gz, "content/dass42.tar.gz")
