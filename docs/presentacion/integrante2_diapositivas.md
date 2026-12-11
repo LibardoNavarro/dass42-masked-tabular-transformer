@@ -1,23 +1,3 @@
----
-marp: true
-paginate: false
-size: 16:9
-style: |
-  section { font-size: 25px; padding: 44px 60px; place-content: start; }
-  section.portada, section.separador { place-content: safe center; }
-  h1 { font-size: 46px; }
-  h2 { font-size: 33px; margin-bottom: 0.4em; }
-  p > img { display: block; margin: 0 auto; }
-  section.texto { font-size: 31px; }
-  section.texto h2 { font-size: 36px; }
-  section.texto pre { font-size: 23px; margin-bottom: 1em; }
-  li { margin-bottom: 0.15em; }
----
-
-<!-- Parte 2: 4 diapositivas principales; máximo 90 segundos. Cifras del notebook ejecutado, paso 9, solo validación. -->
-
-<!-- _class: portada -->
-
 # Líneas base clásicas: ¿qué podemos recuperar de un DASS-42 incompleto?
 
 **Proyecto DASS-42 — Parte 2: referencia para evaluar el Transformer**
@@ -58,7 +38,7 @@ style: |
 
 ## LightGBM gana en los 12 escenarios de validación
 
-![w:1080](../../figures/integrante2_resumen_validacion.png)
+![w:1080](../../figures/integrante2_resumen_validacion.jpeg)
 
 - **MAE global:** 2,04 vs. 2,84 del prorrateo (**−28,2 %**).
 - **Omisión aleatoria:** 17 preguntas ocultas con MAE ≤ 2 en cada subescala; prorrateo: 8 (niveles evaluados).
