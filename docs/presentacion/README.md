@@ -9,6 +9,8 @@ Material de la exposición final, en Markdown. Cada integrante mantiene dos arch
 
 `plantilla_diapositivas.md` es la plantilla común para crear las diapositivas de una parte nueva.
 
+Una parte puede tener además una versión corta para cuando el tiempo de exposición es reducido: `integranteN_diapositivas_corta.md` y `integranteN_guion_corto.md`. Usa las mismas figuras y cifras; lo que no cabe pasa a diapositivas de respaldo.
+
 ## Convenciones
 
 - **Una idea por diapositiva.** El título es la conclusión, no el tema ("El modelo mejora al prorrateo en los 12 escenarios", no "Resultados").
@@ -43,6 +45,6 @@ También pueden copiarse a la herramienta que elija el equipo (PowerPoint, Googl
 |---|---|---|
 | 1. Datos, particiones y máscaras | pendiente | pendiente |
 | 2. Líneas base | pendiente | pendiente |
-| 3. Tabular Transformer y preentrenamiento | `integrante3_diapositivas.md` | `integrante3_guion.md` |
+| 3. Tabular Transformer y preentrenamiento | `integrante3_diapositivas.md` (completa, 9 diapositivas) y `integrante3_diapositivas_corta.md` (4 diapositivas) | `integrante3_guion.md` (8 a 9 min) y `integrante3_guion_corto.md` (4 min) |
 | 4. Ajuste fino y ablación | pendiente | pendiente |
 | 5. Evaluación final e interpretación | pendiente | pendiente |

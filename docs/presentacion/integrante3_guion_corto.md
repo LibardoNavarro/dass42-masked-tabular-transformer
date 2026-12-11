@@ -1,0 +1,130 @@
+# Guion corto de exposición — Parte 3: Tabular Transformer y preentrenamiento
+
+Versión corta del guion de la parte del Integrante 3, para cuando el tiempo de exposición es reducido. Acompaña a las diapositivas de `docs/presentacion/integrante3_diapositivas_corta.md`, con la misma numeración. La versión completa (9 diapositivas, entre 8 y 9 minutos) está en `integrante3_guion.md`. Todas las cifras provienen del cuaderno `notebooks/03_integrante3_transformer_preentrenamiento.ipynb`, calculadas en `val`. El conjunto `test` no se ha usado.
+
+## Cómo usar este guion
+
+- Cada diapositiva tiene un bloque **Texto para decir**. Está escrito para decirse en voz alta tal como está: leído de corrido cubre la parte completa, de principio a fin.
+- **Señalar** indica qué mostrar en la figura mientras se habla.
+- Las cifras del texto están redondeadas para decirlas en voz alta; las exactas están en la diapositiva.
+- Duración: unos 4 minutos a ritmo normal (cerca de 600 palabras), en 4 diapositivas. El tiempo de cada diapositiva es orientativo.
+- Las diapositivas de respaldo (2b a 4b) están al final del archivo, en las páginas 6 a 12. No se presentan; se abren solo si hay una pregunta.
+
+## Qué se conserva y qué pasa a respaldo
+
+| Contenido | En la versión corta |
+|---|---|
+| Problema, fichas, autoatención y preentrenamiento | Diapositiva 1 (antes, diapositivas 1 a 3) |
+| Entrenamiento y generalización | Diapositiva 2 (antes, 4 y 6); el detalle de las cuatro comprobaciones pasa a 2b, 2c y 2d |
+| Resultado frente al prorrateo | Diapositiva 3 (antes, 5); el detalle por escenario pasa a 3b |
+| De dónde viene la mejora | Una viñeta y una frase en la diapositiva 3 (antes, 7); la figura pasa a 3c y las variantes a 3d |
+| Mapa de atención | Solo respaldo, 4b (antes, 8) |
+| Límite principal y siguiente paso | Diapositiva 4 (antes, 9) |
+
+## Diapositiva 1. El problema y el modelo (70 s)
+
+**Idea que debe quedar:** el modelo aprende a completar un cuestionario incompleto, y con eso se estima el puntaje.
+
+**Texto para decir:**
+
+> Mi parte es la tercera: el modelo principal del proyecto, un Tabular Transformer, y su preentrenamiento.
+>
+> Una persona respondió solo una parte de las 42 preguntas del DASS-42 y queremos estimar sus puntajes de Depresión, Ansiedad y Estrés. El modelo no predice el puntaje directamente: completa el cuestionario, y el puntaje se calcula con las respuestas que sí están más las estimadas.
+>
+> Cada pregunta entra como una ficha, igual que un parche de imagen en el ViT: un vector indica qué pregunta es y otro qué se respondió. Si la respuesta falta, entra el símbolo MASK. Las fichas pasan por un codificador con autoatención, de modo que una pregunta oculta puede consultar a las que sí se respondieron. No hay codificación posicional, porque las columnas de una tabla no tienen orden.
+>
+> Se entrena como BERT: en cada lote se ocultan respuestas al azar y el modelo debe reconstruirlas, sin etiquetas externas. La referencia es el prorrateo clínico, que rellena lo que falta con el promedio de las preguntas respondidas de la misma subescala.
+
+**Señalar:** en el esquema, la ficha `P2 = [MASK]` a la entrada y su salida.
+
+## Diapositiva 2. Entrenamiento y generalización (50 s)
+
+**Idea que debe quedar:** el entrenamiento es corto y estable entre semillas, y el modelo rinde casi igual en personas nuevas.
+
+**Texto para decir:**
+
+> El entrenamiento usa las decisiones de la Sesión 1, fijadas de antemano: AdamW, dropout, máscaras nuevas en cada lote y parada temprana con paciencia de 12 épocas.
+>
+> En la figura, la curva azul es entrenamiento y la naranja es validación. Bajan juntas y, después de la mejor época, que es el círculo, la validación no sube: no hay señal de sobreajuste.
+>
+> Con cinco semillas el resultado casi no cambia: la entropía cruzada es 0,988, con una desviación de 0,001. Y el modelo generaliza: evaluado en personas de entrenamiento y de validación, el error del puntaje difiere en 0,02 puntos, menos del 1 %. Es un modelo pequeño, de unos 135 mil parámetros, que se entrena en dos minutos y medio a cinco minutos.
+
+**Señalar:** el círculo de la mejor época y la franja gris de las 12 épocas de paciencia.
+
+## Diapositiva 3. Resultado principal (70 s)
+
+**Idea que debe quedar:** el modelo mejora al prorrateo en los 12 escenarios; la ventaja viene de las 42 respuestas, pero no alcanza el umbral clínico cuando falta una subescala entera.
+
+**Texto para decir:**
+
+> Este es el resultado principal. Se mide el error absoluto medio del puntaje, en una escala de 0 a 42, sobre los 12 escenarios de validación. En azul está el modelo y en naranja el prorrateo.
+>
+> En promedio, el modelo se equivoca en 2,4 puntos y el prorrateo en 3,4: un 30 % menos. Y el error es menor en los 12 escenarios.
+>
+> La ventaja crece cuanto más falta. Cuando falta una subescala completa, el error baja a la mitad, de 9,2 a 4,4 puntos; pero sigue por encima del umbral clínico de 2 puntos, la línea punteada. El modelo queda por debajo de ese umbral solo con omisión moderada.
+>
+> ¿Es justa la comparación? El prorrateo solo usa las 42 preguntas y el modelo ve además personalidad y demografía. Por eso se entrenó una variante que ve solo las 42 preguntas: conserva el 90 % de la ventaja. Y un modelo cuatro veces más grande tiene el mismo error. La mejora viene de cómo el modelo combina las respuestas entre sí.
+
+**Señalar:** la pareja de barras «Todos» (2,40 frente a 3,41), después «Bloque completo» (4,44 frente a 9,18) y la línea punteada del umbral.
+
+## Diapositiva 4. Límite principal y siguiente paso (55 s)
+
+**Idea que debe quedar:** el modelo subestima los puntajes más altos; ese es el límite que más importa para un uso clínico. Cierre de la parte.
+
+**Texto para decir:**
+
+> Cierro con el límite más importante para un uso clínico: el modelo acerca sus estimaciones al centro de la escala. Sobreestima los puntajes bajos y subestima los altos. En el nivel extremadamente severo subestima un punto cuando quedan preguntas de la subescala, y unos cuatro puntos cuando falta completa. Afecta justo a las personas de mayor interés clínico.
+>
+> Además, todas las cifras son de validación, las omisiones son simuladas y todavía no hay intervalos de confianza por persona.
+>
+> El siguiente paso es la Fase 2: estos modelos se ajustan con una pérdida directa sobre el puntaje y se comparan con uno idéntico sin preentrenar.
+>
+> En una frase: un modelo pequeño, que solo aprendió a completar el cuestionario, reduce en un 30 % el error del prorrateo y generaliza a personas nuevas; su límite es que subestima los puntajes más altos.
+
+**Señalar:** en la fila superior, las barras azules del nivel «Extremadamente severo»: −1,0 a la izquierda y −4,2 a la derecha.
+
+## Si el tiempo es todavía menor
+
+Con unos 2 minutos y medio, se muestran solo las diapositivas 3 y 4 y se dice esto antes de la 3:
+
+> Mi parte es el modelo principal: un Transformer pequeño que trata cada pregunta como una ficha y se entrena ocultando respuestas al azar para reconstruirlas. El puntaje se calcula con las respuestas observadas más las estimadas.
+
+## Preguntas probables y respuesta breve
+
+| Pregunta | Respuesta | Respaldo |
+|---|---|---|
+| ¿Por qué no hay codificación posicional? | Las columnas de una tabla no tienen orden. La identidad de cada pregunta se aprende con un embedding propio. | — |
+| ¿Por qué *Pre-Norm*? | Es el orden del bloque del ViT del curso. En la literatura se asocia a un entrenamiento más estable (Xiong et al., 2020). En este proyecto no se comparó con la variante que normaliza después. | — |
+| ¿Por qué entropía cruzada si las respuestas son ordinales? | Cada respuesta se trata como una de 4 categorías. El orden se recupera al calcular el valor esperado. Se probó añadir un término ordinal a la pérdida y el error del puntaje no cambió (2,40 en ambos casos). | 3d |
+| ¿El modelo ve la respuesta que debe predecir? | No. La celda oculta entra como `[MASK]`. Hay una prueba automática: cambiar el valor real de una celda oculta no cambia la salida. | — |
+| ¿Se usó `test`? | No. Toda decisión se tomó con `val`. `test` se evalúa una sola vez al final. | — |
+| ¿La comparación con el prorrateo es justa? | El prorrateo solo usa los ítems DASS; el modelo base usa además TIPI y demografía. Por eso se entrenó una variante que ve solo los 42 ítems: su error es 2,50 frente a 3,41 del prorrateo. Unas nueve décimas partes de la ventaja se conservan. | 3c |
+| ¿Y frente a una referencia más exigente? | Frente al prorrateo global, cuando falta toda la subescala de Depresión el modelo tiene menor error medio (5,58 frente a 6,45), pero deja dentro del umbral al mismo porcentaje de personas (24,1 % en ambos casos). | — |
+| ¿Por qué el error es tan alto cuando falta una subescala? | Hay que predecir 14 respuestas sin ninguna de ese constructo. El modelo usa las otras dos subescalas, que están correlacionadas pero miden cosas distintas. | 3b |
+| ¿Los mapas de atención explican el modelo? | No. Indican de dónde toma información cada ficha en una capa. No prueban que esa información determine la predicción. En la última capa la preferencia por la propia subescala baja a entre 1,1 y 1,5 veces. | 4b |
+| ¿Cuánto costó entrenar? | Cada modelo base tardó entre 2,5 y 5 minutos en una GPU L4 de Colab, contando la validación de cada época. Las 26 corridas del estudio suman 114 minutos de entrenamiento (182 con la validación); las 9 corridas de la curva por tamaño de datos, 32,5 minutos en una GPU T4 (83 con la validación). | — |
+| ¿Por qué no un modelo más grande? | Se probaron cuatro tamaños, hasta 599 592 parámetros, con tres semillas cada uno. Los modelos mayores no reducen el error del puntaje en `val` (2,40 puntos en todos). El más ancho amplía la brecha entre `train` y `val` un tercio sin reducir ese error. Se conserva el de 135 336 parámetros por parsimonia. | 3c |
+| ¿Hay sobreajuste? | No en el punto de parada. El error del puntaje es solo 0,021 puntos mayor en `val` que en `train` (0,9 %), y la pérdida de `val` no sube de forma apreciable en las 12 épocas posteriores a la mejor en ninguna semilla. | 2c |
+| ¿Mejoraría con más datos? | Poco. Con la octava parte de los datos el error es 2,458 puntos y con todos, 2,397; cada duplicación aporta menos que la anterior. | 2d |
+| ¿Funciona igual en todos los grupos de personas? | Por género, lengua materna y edad la reducción frente al prorrateo es del 28 % al 30 %. Pero el modelo subestima los puntajes más altos: 1,0 punto en el nivel extremadamente severo, y 4,2 cuando falta la subescala completa. | 3d y diapositiva 4 |
+| ¿El sesgo hacia el centro es peor que el del prorrateo? | Depende. Cuando quedan ítems de la subescala, sí: el prorrateo casi no tiene sesgo en el nivel más alto (−0,1 frente a −1,0), aunque su error absoluto es mayor (2,7 frente a 2,3). Cuando falta la subescala completa, el prorrateo es mucho peor (−13,5 frente a −4,2). | Diapositiva 4 |
+| ¿Las cinco semillas se comportan igual? | Sí. Recorren la misma trayectoria y difieren en cuándo se detuvo cada una: la mejor época está entre la 36 y la 90. La entropía cruzada es 0,9877 ± 0,0014. | 2b |
+
+Páginas de las diapositivas de respaldo: 2b, página 6; 2c, página 7; 2d, página 8; 3b, página 9; 3c, página 10; 3d, página 11; 4b, página 12.
+
+## Figuras de cada diapositiva
+
+| Diapositiva | Figura |
+|---|---|
+| 2 | `figures/07_curvas_semilla_42.png` |
+| 3 | `figures/16_mae_por_familia.png` |
+| 4 | `figures/25_sesgo_por_severidad.png` |
+| 2b | `figures/07_curvas_preentrenamiento.png` |
+| 2c | `figures/12_brecha_generalizacion.png` |
+| 2d | `figures/13_curva_aprendizaje_datos.png` |
+| 3b | `figures/15_mae_mapa_escenario_subescala.png` |
+| 3c | `figures/19_aporte_auxiliares.png` |
+| 3d | `figures/20_variantes_diferencias.png` |
+| 4b | `figures/10_mapa_atencion_capa1.png` |
+
+Las referencias para citar están en `integrante3_guion.md`.
